@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tu Tiên Giới — Web Game</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div id="auth" class="auth-shell">
+  <div class="auth-art"></div>
+  <div class="auth-panel glass">
+    <div class="seal">仙</div>
+    <h1>Tu Tiên Giới</h1>
+    <p class="tagline">Tu đạo vô tận · Tiên lộ trường sinh</p>
+    <input id="username" placeholder="Tên tài khoản" maxlength="20" />
+    <input id="password" type="password" placeholder="Mật khẩu" maxlength="64" />
+    <div class="auth-actions">
+      <button class="gold" onclick="auth('login')">Đăng nhập</button>
+      <button class="ghost" onclick="auth('register')">Tạo đạo hiệu</button>
+    </div>
+    <p id="authMsg" class="muted">Bản web v1 chuyển trực tiếp từ source Telegram Bot.</p>
+  </div>
+</div>
+
+<div id="game" class="game hidden">
+  <header class="topbar glass">
+    <div class="brand"><span class="brand-seal">仙</span><div><b>Tu Tiên Giới</b><small>WEB GAME</small></div></div>
+    <div class="resources">
+      <span>💎 <b id="lt">0</b></span><span>☯ <b id="realmShort">Phàm Nhân</b></span><span>❤️ <b id="hpTop">100/100</b></span>
+    </div>
+    <button class="ghost small" onclick="logout()">Thoát</button>
+  </header>
+
+  <aside class="sidebar glass">
+    <button class="nav active" data-page="home">🏠 <span>Nhân Vật</span></button>
+    <button class="nav" data-page="cultivate">🧘 <span>Tu Luyện</span></button>
+    <button class="nav" data-page="fight">⚔️ <span>Đánh Quái</span></button>
+    <button class="nav" data-page="inventory">🎒 <span>Túi Đồ</span></button>
+    <button class="nav" data-page="shop">🏪 <span>Shop</span></button>
+    <button class="nav" data-page="rank">🏆 <span>BXH</span></button>
+    <button class="nav" data-page="dungeon">🌀 <span>Bí Cảnh</span></button>
+    <button class="nav" data-page="sect">🏯 <span>Tông Môn</span></button>
+  </aside>
+
+  <main class="content">
+    <section id="page-home" class="page active">
+      <div class="hero-grid">
+        <article class="hero-card glass">
+          <div class="hero-portrait"></div>
+          <div class="hero-overlay"><span class="chip" id="linhCan">Linh căn</span><h2 id="name">Đạo Hữu</h2><p id="realm">Phàm Nhân</p></div>
+        </article>
+        <article class="profile glass panel">
+          <div class="section-title"><span>Hồ sơ nhân vật</span><i>✦</i></div>
+          <div class="stats">
+            <div><small>Tu vi</small><b id="cultivation">0</b></div>
+            <div><small>Linh thạch</small><b id="stones">0</b></div>
+            <div><small>Công</small><b id="atk">10</b></div>
+            <div><small>Thủ</small><b id="def">5</b></div>
+            <div><small>HP</small><b id="hp">100 / 100</b></div>
+            <div><small>Phá cảnh đan</small><b id="pill">+0%</b></div>
+          </div>
+          <div class="realm-box">
+            <div class="realm-row"><b id="realm2">Phàm Nhân</b><span id="progressText">0 / 0</span></div>
+            <div class="bar"><i id="progress"></i></div>
+          </div>
+          <div class="actions"><button class="gold" onclick="doCultivate()">🧘 Tu luyện</button><button class="blue" onclick="doBreakthrough()">⚡ Đột phá</button></div>
+        </article>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature fight-feature"><div><small>CHIẾN ĐẤU</small><h3>Săn yêu thú</h3><p>Đối đầu quái vật bám theo cảnh giới hiện tại.</p><button class="red" onclick="openPage('fight'); doFight()">Đánh quái ngay</button></div></article>
+        <article class="feature secret-feature"><div><small>BÍ CẢNH</small><h3>Vân Hải Cổ Cảnh</h3><p>Vượt nhiều tầng, hạ huyễn thú và nhận tu vi cùng linh thạch.</p><button class="purple" onclick="openPage('dungeon')">Tiến vào Bí Cảnh</button></div></article>
+        <article class="feature sect-feature"><div><small>TÔNG MÔN</small><h3>Tiên Sơn Đại Điện</h3><p>Khai sơn lập phái, gia nhập tông môn và cùng đóng góp phát triển.</p><button class="blue" onclick="openPage('sect')">Vào Tông Môn</button></div></article>
+      </div>
+    </section>
+
+    <section id="page-cultivate" class="page">
+      <article class="scene cultivate-scene glass">
+        <div class="scene-copy"><span class="eyebrow">LINH MẠCH THIÊN SƠN</span><h2>Nhập định tu luyện</h2><p>Hấp thu linh khí trời đất, tích lũy tu vi và linh thạch. Cơ chế ngộ đạo được giữ từ source gốc.</p><button class="gold giant" onclick="doCultivate()">🧘 Vận chuyển chu thiên</button><p id="cultivateCd" class="muted"></p></div>
+      </article>
+    </section>
+
+    <section id="page-fight" class="page">
+      <article class="battle glass panel">
+        <div class="section-title"><span>Yêu thú hoang vực</span><i>⚔</i></div>
+        <div class="battle-stage"><div class="fighter player-fighter"><div class="avatar-orb">仙</div><b id="battlePlayer">Đạo Hữu</b><span id="battlePlayerHp">HP 100</span></div><div class="versus">VS</div><div class="fighter monster-fighter"><div class="monster-orb">狼</div><b id="monsterName">Huyết Lang</b><span id="monsterHp">HP ?</span></div></div>
+        <button class="red giant" onclick="doFight()">⚔️ Xuất kiếm</button>
+        <div id="combatLog" class="combat-log">Chọn “Xuất kiếm” để bắt đầu trận chiến.</div>
+      </article>
+    </section>
+
+    <section id="page-inventory" class="page"><article class="glass panel"><div class="section-title"><span>Túi đồ & Trang bị</span><i>🎒</i></div><div id="inventoryGrid" class="item-grid"></div></article></section>
+    <section id="page-shop" class="page"><article class="glass panel"><div class="section-title"><span>Vạn Bảo Các</span><i>💎</i></div><p class="muted">Trang bị phẩm cao vẫn phải săn quái như source gốc.</p><div id="shopGrid" class="item-grid"></div></article></section>
+    <section id="page-rank" class="page"><article class="glass panel"><div class="section-title"><span>Thiên Bảng</span><i>🏆</i></div><div id="rankList" class="rank-list"></div></article></section>
+
+    <section id="page-dungeon" class="page">
+      <article class="glass panel">
+        <div class="section-title"><span>Vân Hải Cổ Cảnh</span><i>🌀</i></div>
+        <div id="dungeonInfo" class="mode-info">Đang dò xét bí cảnh...</div>
+        <div class="actions dungeon-actions"><button class="purple" onclick="startDungeon()">Mở lượt Bí Cảnh</button><button class="red" onclick="fightDungeon()">⚔️ Khiêu chiến</button><button class="ghost" onclick="leaveDungeon()">Rời Bí Cảnh</button></div>
+        <div id="dungeonLog" class="combat-log">Mỗi ngày có số lượt giới hạn. Vượt đủ quái trong tầng để tiến lên tầng kế tiếp.</div>
+      </article>
+    </section>
+
+    <section id="page-sect" class="page">
+      <article class="glass panel">
+        <div class="section-title"><span>Tiên Sơn Đại Điện</span><i>🏯</i></div>
+        <div id="sectCurrent" class="mode-info">Đang tải thông tin Tông Môn...</div>
+        <div id="sectActions" class="sect-actions"></div>
+        <h3 class="sub-title">Danh sách Tông Môn</h3>
+        <div id="sectList" class="rank-list"></div>
+        <h3 class="sub-title">Thành viên</h3>
+        <div id="sectMembers" class="rank-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+</div>
+<script src="/static/game.js"></script>
+</body>
+</html>

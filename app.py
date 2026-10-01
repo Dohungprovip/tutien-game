@@ -3,6 +3,7 @@ import hmac
 import os
 import secrets
 import sqlite3
+import random
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Header
@@ -11,7 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from database import Database
-from game_service import player_payload, cultivate, breakthrough, fight, inventory, shop_items
+import config
+from game_service import player_payload, cultivate, breakthrough, fight, inventory, shop_items, effective_stats, simulate_combat
 
 BASE = Path(__file__).resolve().parent
 DB_PATH = BASE / "tutien.db"
@@ -30,6 +32,18 @@ class AuthBody(BaseModel):
 
 class KeyBody(BaseModel):
     key: str
+
+
+class SectCreateBody(BaseModel):
+    name: str = Field(min_length=3, max_length=30)
+
+
+class SectJoinBody(BaseModel):
+    sect_id: int
+
+
+class DonateBody(BaseModel):
+    amount: int = Field(ge=1, le=1_000_000_000)
 
 
 def _ensure_web_tables():
@@ -184,3 +198,153 @@ async def leaderboard(authorization: str | None = Header(default=None)):
     _session(authorization)
     rows = await db.get_top_tu_vi(10)
     return {"rows": [{"name": r["ten"], "tu_vi": r["tu_vi"], "canh_gioi_idx": r["canh_gioi_idx"]} for r in rows]}
+
+
+@app.get("/api/sect")
+async def sect_info(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    p = await db.get_player(s["user_id"])
+    current = None
+    members = []
+    if p and p["mon_phai_id"]:
+        mp = await db.get_mon_phai_by_id(p["mon_phai_id"])
+        if mp:
+            owner = await db.get_player(mp["chu_nhan_id"])
+            rows = await db.top_thanh_vien_mon_phai(mp["id"], 50)
+            current = {
+                "id": mp["id"], "name": mp["ten"], "owner_id": mp["chu_nhan_id"],
+                "owner": owner["ten"] if owner else str(mp["chu_nhan_id"]),
+                "treasury": mp["kho_linh_thach"], "my_contribution": p["dong_gop"],
+                "is_owner": mp["chu_nhan_id"] == s["user_id"],
+            }
+            members = [{"name": r["ten"], "contribution": r["dong_gop"], "tu_vi": r["tu_vi"]} for r in rows]
+    tops = await db.top_mon_phai(20)
+    return {"current": current, "members": members, "sects": [
+        {"id": r["id"], "name": r["ten"], "members": r["thanh_vien"], "total_cultivation": r["tong_tu_vi"]} for r in tops
+    ], "create_fee": config.TAO_TONG_MON_PHI}
+
+
+@app.post("/api/sect/create")
+async def sect_create(body: SectCreateBody, authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    p = await db.get_player(s["user_id"])
+    if p["mon_phai_id"]:
+        raise HTTPException(400, "Bạn đã có Tông Môn")
+    name = " ".join(body.name.strip().split())
+    if await db.get_mon_phai_by_ten(name):
+        raise HTTPException(409, "Tên Tông Môn đã tồn tại")
+    if not await db.tru_linh_thach(s["user_id"], config.TAO_TONG_MON_PHI):
+        raise HTTPException(400, f"Cần {config.TAO_TONG_MON_PHI} linh thạch để lập Tông Môn")
+    sect_id = await db.tao_mon_phai(name, s["user_id"])
+    await db.gia_nhap_mon_phai(s["user_id"], sect_id)
+    return {"ok": True, "message": f"Đã khai sơn lập phái: {name}", "player": await player_payload(db, s["user_id"], s["name"])}
+
+
+@app.post("/api/sect/join")
+async def sect_join(body: SectJoinBody, authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    p = await db.get_player(s["user_id"])
+    if p["mon_phai_id"]:
+        raise HTTPException(400, "Bạn đã có Tông Môn")
+    mp = await db.get_mon_phai_by_id(body.sect_id)
+    if not mp:
+        raise HTTPException(404, "Tông Môn không tồn tại")
+    await db.gia_nhap_mon_phai(s["user_id"], body.sect_id)
+    return {"ok": True, "message": f"Đã gia nhập {mp['ten']}"}
+
+
+@app.post("/api/sect/leave")
+async def sect_leave(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    p = await db.get_player(s["user_id"])
+    if not p["mon_phai_id"]:
+        raise HTTPException(400, "Bạn chưa có Tông Môn")
+    mp = await db.get_mon_phai_by_id(p["mon_phai_id"])
+    if mp and mp["chu_nhan_id"] == s["user_id"]:
+        raise HTTPException(400, "Tông chủ không thể rời Tông Môn")
+    await db.roi_mon_phai(s["user_id"])
+    return {"ok": True, "message": "Đã rời Tông Môn"}
+
+
+@app.post("/api/sect/donate")
+async def sect_donate(body: DonateBody, authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    p = await db.get_player(s["user_id"])
+    if not p["mon_phai_id"]:
+        raise HTTPException(400, "Bạn chưa có Tông Môn")
+    if not await db.gop_quy_tong_mon(p["mon_phai_id"], s["user_id"], body.amount):
+        raise HTTPException(400, "Không đủ linh thạch")
+    return {"ok": True, "message": f"Đã đóng góp {body.amount:,} linh thạch"}
+
+
+@app.get("/api/dungeon")
+async def dungeon_info(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    status = await db.get_trang_thai_bicanh(s["user_id"])
+    state = await db.bicanh_get_state(s["user_id"])
+    return {"status": status, "state": state, "max_floor": config.BICANH_SO_TANG_TOI_DA, "enemies_per_floor": config.BICANH_SO_QUAI_MOI_TANG}
+
+
+@app.post("/api/dungeon/start")
+async def dungeon_start(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    status = await db.get_trang_thai_bicanh(s["user_id"])
+    state = await db.bicanh_get_state(s["user_id"])
+    if state["tang"]:
+        raise HTTPException(400, "Bạn đang ở trong Bí Cảnh")
+    if status["luot_con_lai"] <= 0:
+        raise HTTPException(400, "Hôm nay đã hết lượt Bí Cảnh")
+    await db.bat_dau_luot_bicanh(s["user_id"])
+    await db.bicanh_start(s["user_id"])
+    return {"ok": True, "message": "Đã tiến vào Vân Hải Cổ Cảnh"}
+
+
+@app.post("/api/dungeon/fight")
+async def dungeon_fight(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    state = await db.bicanh_get_state(s["user_id"])
+    if not state["tang"]:
+        raise HTTPException(400, "Hãy bắt đầu một lượt Bí Cảnh trước")
+    p = await db.get_player(s["user_id"])
+    stats = await effective_stats(db, p)
+    floor = int(state["tang"])
+    enemy_no = int(state["quai"] or 1)
+    scale = 1 + (floor - 1) * config.BICANH_HE_SO_KHO_MOI_TANG
+    base_hp = max(25, int(stats["hp_max"] * 0.55))
+    monster = {
+        "ten": f"Huyễn Thú Tầng {floor} · {enemy_no}",
+        "hp": max(20, round(base_hp * scale)),
+        "atk": max(3, round((stats["def"] * 0.45 + 6) * scale)),
+        "def": max(1, round(stats["atk"] * 0.16 * scale)),
+    }
+    current_hp = int(state["player_hp"] or stats["hp_max"])
+    result = simulate_combat(stats["atk"], stats["def"], current_hp, monster)
+    if not result["win"]:
+        await db.bicanh_end(s["user_id"])
+        await db.ket_thuc_luot_bicanh(s["user_id"])
+        return {"ok": True, "win": False, "monster": monster, "combat": result, "message": f"Bại tại tầng {floor}. Lượt Bí Cảnh kết thúc."}
+
+    if enemy_no < config.BICANH_SO_QUAI_MOI_TANG:
+        await db.bicanh_next_enemy(s["user_id"], result["player_hp"], 0, 0)
+        return {"ok": True, "win": True, "floor_clear": False, "monster": monster, "combat": result, "message": f"Đã hạ Huyễn Thú {enemy_no}/{config.BICANH_SO_QUAI_MOI_TANG} ở tầng {floor}."}
+
+    tv = round(config.BICANH_TU_VI_GOC_MOI_TANG * (config.BICANH_TU_VI_HE_SO_TANG ** (floor - 1)))
+    lt = round(config.BICANH_LINHTHACH_GOC_MOI_TANG * (config.BICANH_LINHTHACH_HE_SO_TANG ** (floor - 1)))
+    await db.bicanh_complete_floor(s["user_id"], result["player_hp"], tv, lt)
+    if floor >= config.BICANH_SO_TANG_TOI_DA:
+        await db.cong_thuong_danhquai(s["user_id"], config.BICANH_THUONG_HOAN_THANH_TU_VI, config.BICANH_THUONG_HOAN_THANH_LINHTHACH)
+        await db.bicanh_end(s["user_id"])
+        await db.ket_thuc_luot_bicanh(s["user_id"])
+        return {"ok": True, "win": True, "completed": True, "monster": monster, "combat": result, "message": f"Phá đảo Bí Cảnh! +{tv + config.BICANH_THUONG_HOAN_THANH_TU_VI:,} tu vi, +{lt + config.BICANH_THUONG_HOAN_THANH_LINHTHACH:,} linh thạch."}
+    return {"ok": True, "win": True, "floor_clear": True, "monster": monster, "combat": result, "message": f"Vượt tầng {floor}! +{tv:,} tu vi, +{lt:,} linh thạch. Tiến vào tầng {floor + 1}."}
+
+
+@app.post("/api/dungeon/leave")
+async def dungeon_leave(authorization: str | None = Header(default=None)):
+    s = _session(authorization)
+    state = await db.bicanh_get_state(s["user_id"])
+    if not state["tang"]:
+        raise HTTPException(400, "Bạn không ở trong Bí Cảnh")
+    await db.bicanh_end(s["user_id"])
+    await db.ket_thuc_luot_bicanh(s["user_id"])
+    return {"ok": True, "message": "Đã rời Bí Cảnh"}
