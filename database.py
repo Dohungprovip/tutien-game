@@ -149,10 +149,24 @@ class Database:
             );
 
             CREATE TABLE IF NOT EXISTS ky_nang_nguoi_choi (
-                user_id     INTEGER NOT NULL,
-                ky_nang_key TEXT NOT NULL,
-                cap_do      INTEGER NOT NULL DEFAULT 0,
+                user_id       INTEGER NOT NULL,
+                ky_nang_key   TEXT NOT NULL,
+                cap_do        INTEGER NOT NULL DEFAULT 0,
+                last_su_dung  INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (user_id, ky_nang_key)
+            );
+
+            CREATE TABLE IF NOT EXISTS ky_nang_dinh_nghia (
+                key                 TEXT PRIMARY KEY,
+                ten                 TEXT NOT NULL,
+                kha_nang            INTEGER NOT NULL CHECK (kha_nang BETWEEN 0 AND 4),
+                chi_so_su_dung      TEXT NOT NULL,
+                thong_so            REAL NOT NULL DEFAULT 1,
+                canh_gioi_yeu_cau   INTEGER NOT NULL DEFAULT 0,
+                hoi_chieu           INTEGER NOT NULL DEFAULT 0,
+                mo_ta               TEXT NOT NULL DEFAULT '',
+                enabled             INTEGER NOT NULL DEFAULT 1,
+                created_at          INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS cau_hinh (
@@ -298,6 +312,13 @@ class Database:
             await self._conn.execute("ALTER TABLE vat_pham_so_huu ADD COLUMN so_luong INTEGER NOT NULL DEFAULT 1")
         if "cuong_hoa_cap" not in cols_vpi:
             await self._conn.execute("ALTER TABLE vat_pham_so_huu ADD COLUMN cuong_hoa_cap INTEGER NOT NULL DEFAULT 0")
+        cursor_kn = await self._conn.execute("PRAGMA table_info(ky_nang_nguoi_choi)")
+        cols_kn = {row["name"] for row in await cursor_kn.fetchall()}
+        if "last_su_dung" not in cols_kn:
+            await self._conn.execute(
+                "ALTER TABLE ky_nang_nguoi_choi ADD COLUMN last_su_dung INTEGER NOT NULL DEFAULT 0"
+            )
+
         cursor_d = await self._conn.execute("PRAGMA table_info(vat_pham_dinh_nghia)")
         cols_d = {row["name"] for row in await cursor_d.fetchall()}
         if "drop_rate" not in cols_d: await self._conn.execute("ALTER TABLE vat_pham_dinh_nghia ADD COLUMN drop_rate REAL NOT NULL DEFAULT 1.0")
@@ -1463,6 +1484,121 @@ class Database:
             gia_tri = cap_do.get(key, 0) * dinh_nghia["gia_tri_moi_cap"]
             hieu_ung[dinh_nghia["hieu_ung"]] = gia_tri
         return hieu_ung
+
+    async def get_danh_sach_ky_nang_dinh_nghia(self, chi_hien_thi_bat: bool = True) -> list[aiosqlite.Row]:
+        """Lấy toàn bộ kỹ năng được lưu trong DB."""
+        sql = "SELECT * FROM ky_nang_dinh_nghia"
+        params = ()
+        if chi_hien_thi_bat:
+            sql += " WHERE enabled = 1"
+        sql += " ORDER BY canh_gioi_yeu_cau ASC, ten ASC"
+        cursor = await self._conn.execute(sql, params)
+        return await cursor.fetchall()
+
+    async def get_ky_nang_dinh_nghia(self, ky_nang_key: str) -> aiosqlite.Row | None:
+        cursor = await self._conn.execute(
+            "SELECT * FROM ky_nang_dinh_nghia WHERE key = ?", (ky_nang_key,)
+        )
+        return await cursor.fetchone()
+
+    async def get_hoi_chieu_ky_nang(self, user_id: int, ky_nang_key: str) -> dict:
+        """Trả về trạng thái hồi chiêu của kỹ năng đối với một người chơi."""
+        cursor = await self._conn.execute(
+            """SELECT d.hoi_chieu, COALESCE(n.last_su_dung, 0) AS last_su_dung
+               FROM ky_nang_dinh_nghia d
+               LEFT JOIN ky_nang_nguoi_choi n
+                 ON n.ky_nang_key = d.key AND n.user_id = ?
+               WHERE d.key = ?""",
+            (user_id, ky_nang_key),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            return {"ton_tai": False, "san_sang": False, "con_lai": 0}
+        now = int(time.time())
+        con_lai = max(0, int(row["hoi_chieu"]) - (now - int(row["last_su_dung"])))
+        return {"ton_tai": True, "san_sang": con_lai == 0, "con_lai": con_lai}
+
+    async def danh_dau_da_dung_ky_nang(self, user_id: int, ky_nang_key: str) -> bool:
+        """Ghi thời điểm dùng kỹ năng; chỉ thành công nếu người chơi đã học kỹ năng đó."""
+        cursor = await self._conn.execute(
+            "UPDATE ky_nang_nguoi_choi SET last_su_dung = ? WHERE user_id = ? AND ky_nang_key = ?",
+            (int(time.time()), user_id, ky_nang_key),
+        )
+        await self._conn.commit()
+        return cursor.rowcount > 0
+
+    async def luu_ky_nang_dinh_nghia(
+        self, ky_nang_key: str, ten: str, kha_nang: int, chi_so_su_dung: str,
+        thong_so: float, canh_gioi_yeu_cau: int, hoi_chieu: int,
+        mo_ta: str = "", enabled: bool = True,
+    ) -> str | None:
+        """Thêm/cập nhật định nghĩa kỹ năng. Trả về chuỗi lỗi nếu dữ liệu không hợp lệ."""
+        ky_nang_key = (ky_nang_key or "").strip()
+        ten = (ten or "").strip()
+        chi_so_su_dung = (chi_so_su_dung or "").strip().lower()
+        if not ky_nang_key or not ten:
+            return "Key và tên kỹ năng không được để trống."
+        if kha_nang not in (0, 1, 2, 3, 4):
+            return "Khả năng phải nằm trong khoảng 0-4."
+        if not chi_so_su_dung:
+            return "Chỉ số sử dụng không được để trống."
+        if thong_so < 0:
+            return "Thông số kỹ năng không được âm."
+        if canh_gioi_yeu_cau < 0:
+            return "Cảnh giới yêu cầu không được âm."
+        if hoi_chieu < 0:
+            return "Hồi chiêu không được âm."
+
+        await self._conn.execute(
+            """INSERT INTO ky_nang_dinh_nghia
+               (key, ten, kha_nang, chi_so_su_dung, thong_so, canh_gioi_yeu_cau, hoi_chieu, mo_ta, enabled, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(key) DO UPDATE SET
+                   ten=excluded.ten,
+                   kha_nang=excluded.kha_nang,
+                   chi_so_su_dung=excluded.chi_so_su_dung,
+                   thong_so=excluded.thong_so,
+                   canh_gioi_yeu_cau=excluded.canh_gioi_yeu_cau,
+                   hoi_chieu=excluded.hoi_chieu,
+                   mo_ta=excluded.mo_ta,
+                   enabled=excluded.enabled""",
+            (
+                ky_nang_key, ten, kha_nang, chi_so_su_dung, float(thong_so),
+                int(canh_gioi_yeu_cau), int(hoi_chieu), mo_ta or "",
+                1 if enabled else 0, int(time.time()),
+            ),
+        )
+        await self._conn.commit()
+        return None
+
+    async def xoa_ky_nang_dinh_nghia(self, ky_nang_key: str) -> bool:
+        """Xóa kỹ năng khỏi bảng định nghĩa; không tự xóa kỹ năng người chơi đã học."""
+        cursor = await self._conn.execute(
+            "DELETE FROM ky_nang_dinh_nghia WHERE key = ?", (ky_nang_key,)
+        )
+        await self._conn.commit()
+        return cursor.rowcount > 0
+
+    @staticmethod
+    def tinh_gia_tri_ky_nang(ky_nang, chi_so_nguoi_dung: dict) -> float:
+        """
+        Tính lượng hiệu ứng từ định nghĩa kỹ năng trong DB.
+
+        Công thức: giá trị = chỉ_số_được_chọn * thông_số.
+        Ví dụ:
+        - kha_nang=0, chi_so_su_dung='atk', thong_so=1.5 -> gây 150% ATK.
+        - kha_nang=1, chi_so_su_dung='hp',  thong_so=0.2 -> hồi 20% HP.
+        - kha_nang=3, chi_so_su_dung='atk', thong_so=0.3 -> tăng 30% ATK.
+        """
+        if ky_nang is None:
+            return 0.0
+        try:
+            chi_so = str(ky_nang["chi_so_su_dung"]).lower()
+            he_so = float(ky_nang["thong_so"])
+            gia_tri_goc = float(chi_so_nguoi_dung.get(chi_so, 0))
+            return max(0.0, gia_tri_goc * he_so)
+        except (KeyError, TypeError, ValueError):
+            return 0.0
 
     # ---------- Cấu hình chung (bảo trì / chặn DM / rate) ----------
 
