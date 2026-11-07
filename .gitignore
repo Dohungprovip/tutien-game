@@ -1,0 +1,28 @@
+# Dữ liệu runtime
+tutien.db
+tutien.db-shm
+tutien.db-wal
+*.db.bak
+.backups/
+logs/
+
+# Bí mật / cấu hình máy chủ
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Ảnh/âm thanh gốc dung lượng lớn (~160MB). Bản dùng trong game là .webp/.mp3 96k trong static/assets.
+# Nếu muốn lưu vào git, dùng Git LFS rồi bỏ dòng này.
+art_source/
+
+# Ảnh xem trước khi chạy tools/gen_pixel_assets.py --preview
+tools/_preview_*.png
+
+# Gói triển khai tạo bằng script
+dist/
+.venv/
+
+# Công cụ đóng gói frontend (chỉ trên máy dev)
+build/node_modules/
