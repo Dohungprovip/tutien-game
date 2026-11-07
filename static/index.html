@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0d1517" />
+    <link rel="preload" href="/static/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fonts/cormorant-garamond-vietnamese-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Trường Sinh Quyết</title>
+    <link rel="stylesheet" href="/static/style.css?v=20261104-v124" />
+</head>
+<body>
+    <audio id="bgMusic" src="/static/assets/audio/theme_1_96k.mp3" loop preload="none"></audio>
+    <button id="musicToggle" class="music-toggle" onclick="toggleMusic()" title="Bật/Tắt nhạc nền" aria-label="Bật/Tắt nhạc nền" aria-pressed="true"></button>
+    <div id="auth" class="auth-shell">
+        <div class="auth-art" aria-hidden="true"></div>
+        <header class="auth-brand">
+            <div class="seal" aria-hidden="true">仙</div>
+            <h1>Trường Sinh Quyết</h1>
+            <p class="tagline">Tu đạo vô tận · Tiên lộ trường sinh</p>
+            <a class="zalo-auth-btn" href="https://zalo.me/g/eiwpnbr42phaqssnron7" target="_blank" rel="noopener noreferrer">💬 Tham gia nhóm Zalo cộng đồng</a>
+        </header>
+        <section id="accountAuthPanel" class="auth-panel" aria-label="Đăng nhập Trường Sinh Quyết">
+            <aside id="savedAccountDock" class="saved-account-dock hidden" aria-labelledby="savedAccountTitle">
+                <h2 id="savedAccountTitle" class="saved-account-title">Tài khoản đã lưu</h2>
+                <p class="saved-account-sub">Chọn để điền nhanh. Chỉ lưu trên trình duyệt này.</p>
+                <div id="savedAccountsList" class="saved-account-list"></div>
+            </aside>
+            <div class="auth-main">
+                <div class="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
+                    <button type="button" id="authTabLogin" class="auth-tab active" role="tab" aria-selected="true" aria-controls="authLoginView" onclick="authShowMode('login')">Đăng nhập</button>
+                    <button type="button" id="authTabRegister" class="auth-tab" role="tab" aria-selected="false" aria-controls="authRegisterView" onclick="authShowMode('register')">Tạo tài khoản</button>
+                </div>
+                <form id="authLoginView" class="auth-view" role="tabpanel" aria-labelledby="authTabLogin" onsubmit="event.preventDefault(); auth('login')">
+                    <input id="username" placeholder="Tên tài khoản" maxlength="20" autocomplete="username" />
+                    <input id="password" type="password" placeholder="Mật khẩu" maxlength="64" autocomplete="current-password" />
+                    <label class="remember-account"><input id="rememberAccount" type="checkbox" checked /><span>Lưu tài khoản này trên trình duyệt</span></label>
+                    <button type="submit" class="gold auth-submit">Đăng nhập</button>
+                    <p class="auth-switch">Chưa có tài khoản? <button type="button" class="link-btn" onclick="authShowMode('register')">Tạo tài khoản mới</button></p>
+                </form>
+                <form id="authRegisterView" class="auth-view hidden" role="tabpanel" aria-labelledby="authTabRegister" onsubmit="event.preventDefault(); auth('register')">
+                    <input id="regUsername" placeholder="Tên tài khoản (3–20 ký tự)" maxlength="20" autocomplete="username" />
+                    <input id="regPassword" type="password" placeholder="Mật khẩu (ít nhất 4 ký tự)" maxlength="64" autocomplete="new-password" />
+                    <input id="regPassword2" type="password" placeholder="Nhập lại mật khẩu" maxlength="64" autocomplete="new-password" />
+                    <p class="auth-hint muted">Tên tài khoản dùng để đăng nhập, chỉ gồm chữ không dấu, số, dấu gạch dưới hoặc gạch ngang. Đạo hiệu có dấu sẽ đặt ở bước sau.</p>
+                    <label class="remember-account"><input id="regRemember" type="checkbox" checked /><span>Lưu tài khoản này trên trình duyệt</span></label>
+                    <button type="submit" class="gold auth-submit">Tạo tài khoản</button>
+                    <p class="auth-switch">Đã có tài khoản? <button type="button" class="link-btn" onclick="authShowMode('login')">Đăng nhập</button></p>
+                </form>
+                <p id="authMsg" class="muted auth-msg" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+        <div id="characterSetupPanel" class="auth-panel auth-panel-solo hidden">
+            <div class="seal">名</div>
+            <h2>Đặt Đạo Hiệu</h2>
+            <p class="tagline">Đạo hiệu có thể dùng đầy đủ dấu tiếng Việt.</p>
+            <input id="daoHieu" placeholder="Ví dụ: Trương Thủ Lâm" maxlength="24" autocomplete="off" />
+            <select id="characterGender"><option value="0">Nam</option><option value="1">Nữ</option></select>
+            <div class="auth-actions">
+                <button class="gold" onclick="createCharacter()">Xác nhận Đạo hiệu</button>
+                <button class="ghost" onclick="logout()">Đăng xuất</button>
+            </div>
+            <p id="characterMsg" class="muted">Đạo hiệu sẽ là tên hiển thị trong game và Chat Thế Giới.</p>
+        </div>
+    </div>
+
+    <div id="game" class="game hidden">
+        <header class="topbar glass">
+            <div class="brand"><span class="brand-seal">仙</span><div><b>Trường Sinh Quyết</b></div></div>
+            <div class="resources">
+                <button id="currencyTopBtn"
+                        class="resource-button"
+                        onclick="openCurrencyPopup()">
+                    <img loading="lazy" decoding="async" src="/static/assets/tien-te.webp" class="currency-btn-icon" alt="">
+                    <b>Tiền tệ</b> ▾
+                </button>
+                <a id="zaloTopBtn" class="zalo-top-btn" href="https://zalo.me/g/eiwpnbr42phaqssnron7" target="_blank" rel="noopener noreferrer" title="Nhóm Zalo cộng đồng" aria-label="Nhóm Zalo cộng đồng">💬<small>Zalo</small></a><button id="newbieGuideBtn" class="ghost newbie-guide-btn" onclick="openNewbieGuide()" aria-label="Hướng dẫn tân thủ"><img class="ui-inline-icon" src="/static/assets/menu/nhiem-vu.webp" alt="">Hướng dẫn tân thủ</button>
+                <em id="baoHoChip" class="bao-ho-chip hidden"></em><em id="phatTuVongChip" class="phat-tu-vong-chip hidden"></em><span title="Cảnh giới"><i class="tt-ico tt-ico-realm" aria-hidden="true"></i><b id="realmShort">Phàm Nhân</b></span><span title="Khí huyết"><i class="tt-ico tt-ico-hp" aria-hidden="true"></i><b id="hpTop">100/100</b></span>
+            </div>
+            <button id="ttMenuBtn" class="ghost small tt-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="ttMenu" onclick="ttToggleMenu()">Tùy chọn<i class="tt-chevron" aria-hidden="true"></i></button>
+        </header>
+
+        <aside id="ttSidebar" class="sidebar glass" aria-label="Điều hướng">
+            <div class="nav-group" data-group="char">
+                <div class="nav-group-label">Nhân Vật</div>
+                <button class="nav active" data-page="home">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/nhan-vat.webp" class="nav-icon" alt="">
+                    <span>Nhân Vật</span>
+                </button>
+                <button class="nav" data-page="cultivate">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/dong-phu.webp" class="nav-icon" alt="">
+                    <span>Động Phủ</span>
+                </button>
+                <button class="nav" data-page="inventory">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="nav-icon" alt="">
+                    <span>Giới Chỉ</span>
+                </button>
+                <button class="nav" data-page="pets">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/linh-thu.webp" class="nav-icon" alt="">
+                    <span>Linh Thú</span>
+                </button>
+                <button class="nav" data-page="resources">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/san-vat.webp" class="nav-icon" alt="">
+                    <span>Sản Vật</span>
+                </button>
+            </div>
+            <div class="nav-group" data-group="travel">
+                <div class="nav-group-label">Hành Tẩu</div>
+                <button class="nav" data-page="fight">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/lich-luyen.webp" class="nav-icon" alt="">
+                    <span>Lịch Luyện</span>
+                </button>
+                <button id="battlefieldNav" class="nav hidden" data-page="battlefield">
+                    <img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="nav-icon" alt="">
+                    <span>Chiến Trường</span>
+                </button>
+                <button class="nav" data-page="dungeon">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/bi-canh.webp" class="nav-icon" alt="">
+                    <span>Bí Cảnh</span>
+                </button>
+                <button id="cityNav" class="nav hidden" data-page="city">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/vao-thanh.webp" class="nav-icon" alt="">
+                    <span>Vào thành</span>
+                </button>
+            </div>
+            <div class="nav-group" data-group="social">
+                <div class="nav-group-label">Giao Lưu</div>
+                <button class="nav" data-page="sect">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/tong-mon.webp" class="nav-icon" alt="">
+                    <span>Tông Môn</span>
+                </button>
+                <button class="nav" data-page="social">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/quan-he.webp" class="nav-icon" alt="">
+                    <span>Quan Hệ</span>
+                </button>
+                <button class="nav" data-page="rank">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/bxh.webp" class="nav-icon" alt="">
+                    <span>BXH</span>
+                </button>
+            </div>
+            <div class="nav-group" data-group="reward">
+                <div class="nav-group-label">Phúc Lợi</div>
+                <button class="nav" data-page="quests">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/nhiem-vu.webp" class="nav-icon" alt="">
+                    <span>Nhiệm Vụ</span>
+                </button>
+                <button class="nav" data-page="welfare">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/phuc-loi.webp" class="nav-icon" alt="">
+                    <span>Phúc Lợi</span>
+                </button>
+                <button class="nav" data-page="events">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/su-kien.webp" class="nav-icon" alt="">
+                    <span>Sự Kiện</span>
+                </button>
+            </div>
+            <div class="nav-group" data-group="more">
+                <div class="nav-group-label">Khác</div>
+                <button class="nav" data-page="history">
+                    <img loading="lazy" decoding="async" src="/static/assets/menu/lich-su.webp" class="nav-icon" alt="">
+                    <span>Lịch Sử</span>
+                </button>
+            </div>
+        </aside>
+        <div id="ttSheetBackdrop" class="tt-sheet-backdrop" onclick="ttCloseSheets()"></div>
+        <nav id="ttDock" class="tt-dock" aria-label="Menu chính">
+            <button type="button" class="tt-dock-btn" data-group="char"><img src="/static/assets/menu/nhan-vat.webp" alt=""><span>Nhân Vật</span></button>
+            <button type="button" class="tt-dock-btn" data-group="travel"><img src="/static/assets/menu/lich-luyen.webp" alt=""><span>Hành Tẩu</span></button>
+            <button type="button" class="tt-dock-btn" data-group="social"><img src="/static/assets/menu/tong-mon.webp" alt=""><span>Giao Lưu</span></button>
+            <button type="button" class="tt-dock-btn" data-group="reward"><img src="/static/assets/menu/phuc-loi.webp" alt=""><span>Phúc Lợi</span></button>
+            <button type="button" class="tt-dock-btn" data-group="more"><i class="tt-dots" aria-hidden="true"></i><span>Thêm</span></button>
+        </nav>
+        <div id="ttMenu" class="tt-menu glass" role="menu" aria-labelledby="ttMenuBtn" hidden>
+            <div class="tt-menu-title">Tùy chọn</div>
+            <button type="button" role="menuitem" class="tt-menu-item tt-mobile-only" onclick="ttCloseSheets();openPage('history')"><img src="/static/assets/menu/lich-su.webp" alt="">Lịch Sử</button>
+            <button type="button" role="menuitem" class="tt-menu-item" onclick="ttCloseSheets();openNewbieGuide()">Hướng dẫn tân thủ</button>
+            <a id="ttTraCuuMenu" role="menuitem" class="tt-menu-item hidden" href="#" target="_blank" rel="noopener noreferrer" onclick="ttCloseSheets()">Tra cứu dữ liệu game</a>
+            <button type="button" role="menuitem" class="tt-menu-item" onclick="ttCloseSheets();ttOpenSettings()">Âm thanh &amp; chiến đấu</button>
+            <button type="button" role="menuitem" class="tt-menu-item" onclick="ttCloseSheets();openChangePassword()">Đổi mật khẩu</button>
+            <a role="menuitem" class="tt-menu-item" href="https://zalo.me/g/eiwpnbr42phaqssnron7" target="_blank" rel="noopener noreferrer" onclick="ttCloseSheets()">Group Zalo cộng đồng</a>
+            <div class="tt-menu-sep" role="separator"></div>
+            <button type="button" role="menuitem" class="tt-menu-item danger" onclick="ttCloseSheets();ttLogout()">Thoát tài khoản</button>
+        </div>
+
+        <main class="content">
+            <section id="page-home" class="page active">
+                <section id="ttNextActions" class="tt-next glass panel" aria-label="Việc nên làm tiếp" hidden>
+                    <div class="tt-next-head"><h2>Việc nên làm tiếp</h2><button type="button" class="ghost small" onclick="ttHideNextActions()" aria-label="Ẩn gợi ý trong phiên này">Ẩn</button></div>
+                    <div id="ttNextList" class="tt-next-list"></div>
+                </section>
+                <div class="hero-grid">
+                    <article class="hero-card glass">
+
+                        <div class="hero-portrait"></div>
+
+                        <div id="heroCharacter" class="hero-character male"></div>
+
+                        <div id="heroTitle" class="hero-title-badge hidden"></div>
+
+                        <div class="hero-overlay">
+                            <div class="hero-traits">
+                                <div class="hero-traits-toolbar">
+                                    <button type="button" id="heroTraitsToggle" class="ghost small hero-traits-toggle" onclick="toggleHeroTraitsDisplay()" aria-expanded="true">
+                                        Căn cốt · Hiển thị trực tiếp: <b id="heroTraitsToggleState">Bật</b>
+                                    </button>
+                                </div>
+                                <div id="heroTraitsBody" class="hero-traits-body">
+                                    <div class="hero-trait-line">
+                                        <button type="button" class="chip hero-trait-chip linh-can-chip" id="linhCan" onclick="openLinhCanDetail()" title="Nhấn để xem chi tiết Linh Căn">Linh căn</button>
+                                        <button id="awakenLinhCan"
+                                                class="purple small hero-awaken-btn"
+                                                onclick="thucTinhLinhCan()">
+                                            Thức tỉnh Linh Căn
+                                        </button>
+                                    </div>
+                                    <div class="hero-trait-line">
+                                        <button type="button" class="chip hero-trait-chip constitution-chip" id="theChat" onclick="openTheChatDetail()" title="Nhấn để xem buff/debuff Thể Chất">
+                                            Thể chất: Chưa thức tỉnh
+                                        </button>
+                                        <button id="awakenTheChat" class="purple small hero-awaken-btn" onclick="thucTinhTheChat()">
+                                            Thức tỉnh Thể Chất
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h2 id="name">Đạo Hữu</h2>
+                            <p id="realm">Phàm Nhân</p>
+                        </div>
+
+                    </article>
+                    <article class="profile glass panel">
+                        <div class="section-title"><span id="profileTitle">Hồ sơ nhân vật</span><a id="ttTraCuuBtn" class="ghost small tt-tra-cuu-btn hidden" href="#" target="_blank" rel="noopener noreferrer" title="Bảng cảnh giới, Thể Chất, Linh Đan, Vũ Khí, Linh Căn">Tra cứu dữ liệu</a></div><div id="vipStatusLine" class="mode-info hidden"></div>
+                        <div class="stats">
+                            <div><small>EXP tu vi</small><b id="cultivation">0</b></div>
+                            <div class="currency-stat" onclick="openCurrencyPopup()"><small>Tiền tệ</small><b id="stones">Xem tất cả</b></div>
+                            <div><small>Chiến lực</small><b id="atk">1.000</b></div>
+                            <div><small>Phòng ngự</small><b id="def">5</b></div>
+                            <div><small>Khí huyết</small><b id="hp">100 / 100</b></div>
+                            <div><small>Nội năng</small><b id="energy">50 / 50</b></div>
+                            <div><small>Thân pháp</small><b id="speed">10</b></div>
+                            <div><small>Tỷ lệ bạo kích</small><b id="critRate">10%</b></div>
+                            <div><small>Sát thương bạo kích</small><b id="critDamage">150%</b></div>
+                            <div><small>Khí vận</small><b id="luck">0</b></div>
+                        </div>
+                        <div class="realm-box">
+                            <div class="realm-row"><b id="realm2">Phàm Nhân</b><span id="progressText">0 / 0</span></div>
+                            <div class="bar"><i id="progress"></i></div>
+                        </div>
+                        <div class="actions" id="cultivationActions"></div><p id="fateText" class="muted"></p>
+                    </article>
+                </div>
+
+
+                <div class="feature-grid">
+                    <article class="feature fight-feature"><div><small>CHIẾN ĐẤU</small><h3>Săn Yêu Thú</h3><p>Đối đầu quái vật bám theo cảnh giới hiện tại.</p><button class="red" onclick="openPage('fight')">Mở Lịch Luyện</button></div></article>
+                    <article class="feature chat-feature"><div><small>THẾ GIỚI</small><h3>Chat Thế Giới</h3><p>Trò chuyện cùng các đạo hữu đang hành tẩu trong Tu Tiên Giới.</p><button class="blue" onclick="openPage('worldchat')">Mở Chat Thế Giới</button></div></article>
+                    <article class="feature raid-feature"><div><small>ĐỘNG PHỦ</small><h3>Đột Kích Động Phủ</h3><p>Dò tìm những tu sĩ đang Bế Quan và thử vận may đột kích động phủ.</p><button class="red" onclick="openPage('raid')">Đột kích động phủ</button></div></article>
+                    <article class="feature pvp-feature"><div><small>ĐỐI CHIẾN</small><h3>Tìm Đối Thủ Chiến Đấu</h3><p>Ghép trận với tu sĩ chênh lệch không quá 1 đại cảnh giới.</p><button class="gold" onclick="startPvpSearch()">Tìm đối thủ chiến đấu</button></div></article>
+                    <article class="feature secret-feature"><div><small>BÍ CẢNH</small><h3>Vân Hải Cổ Cảnh</h3><p>Vượt nhiều tầng, hạ huyễn thú và nhận tu vi cùng linh thạch.</p><button class="purple" onclick="openPage('dungeon')">Tiến vào Bí Cảnh</button></div></article>
+                    <article class="feature sect-feature"><div><small>TÔNG MÔN</small><h3>Tiên Sơn Đại Điện</h3><p>Khai sơn lập phái, gia nhập tông môn và cùng đóng góp phát triển.</p><button class="blue" onclick="openPage('sect')">Vào Tông Môn</button></div></article>
+                </div>
+            </section>
+
+            <section id="page-cultivate" class="page" data-tab="tuluyen">
+                <nav class="dp-tabs" role="tablist" aria-label="Động Phủ">
+                    <button type="button" class="dp-tab active" data-dp-tab="tuluyen" onclick="dpTab('tuluyen')">🧘 Tu Luyện</button>
+                    <button type="button" class="dp-tab" data-dp-tab="trangbi" onclick="dpTab('trangbi')">⚔️ Trang Bị</button>
+                    <button type="button" class="dp-tab" data-dp-tab="nghe" onclick="dpTab('nghe')">🔥 Đan · Khí Đạo</button>
+                    <button type="button" class="dp-tab" data-dp-tab="thienphu" onclick="dpTab('thienphu')">賦 Thiên Phú</button>
+                    <button type="button" class="dp-tab" data-dp-tab="kyngo" onclick="dpTab('kyngo')">缘 Kỳ Ngộ</button>
+                    <button type="button" class="dp-tab" data-dp-tab="danhhieu" onclick="dpTab('danhhieu')">🏷️ Danh Hiệu</button>
+                    <button type="button" class="dp-tab" data-dp-tab="chidan" onclick="dpTab('chidan')">📖 Chỉ Dẫn</button>
+                </nav>
+                <article class="glass panel dong-phu-guide-panel" data-dp="chidan">
+                    <div class="section-title">
+                        <span>📖 Động Phủ · Tu Tiên Chỉ Dẫn</span><i>☯</i>
+                    </div>
+                    <div class="khoi-dao-head">
+                        <div>
+                            <b>🌱 Hành Trình Khởi Đạo · 20 phút đầu</b>
+                            <p class="muted">Hoàn thành các hành động cốt lõi theo từng mốc. Thời gian chỉ mở mốc; vẫn phải làm đúng mục tiêu mới nhận được thưởng.</p>
+                        </div>
+                        <button id="khoiDaoToggleBtn" class="ghost small" onclick="toggleKhoiDaoPanel()">Thu gọn</button>
+                    </div>
+                    <div id="khoiDaoSummary" aria-busy="true" class="tt-loading mode-info">Đang dò Đạo Duyên Khởi Hành...</div>
+                    <div id="khoiDaoPanel" class="khoi-dao-list"></div>
+                </article>
+                <article id="thienPhuPanel" class="glass panel thien-phu-panel" data-dp="thienphu">
+                    <div class="section-title"><span>Thiên Phú</span><i>賦</i></div>
+                    <div id="tpHead" class="tp-head"><p class="muted">Đang soi Thiên Phú...</p></div>
+                    <div id="tpBody" class="tp-body hidden">
+                        <p class="muted tp-intro">Mỗi lần thăng tầng và đột phá đại cảnh giới nhận điểm Thiên Phú. Bắt đầu từ ô Đạo Cơ, mở dần sáu nhánh Căn Cơ, rồi chọn một trong bốn nhánh Đại Đạo để đi tới cùng.</p>
+                        <div class="tp-layout">
+                            <div id="tpTree" class="tp-tree" aria-busy="true"></div>
+                            <aside id="tpDetail" class="tp-detail" aria-live="polite"></aside>
+                        </div>
+                        <details class="tp-milestones"><summary>Cột mốc cảnh giới</summary><ol id="tpMilestones"></ol></details>
+                    </div>
+                </article>
+                <article class="glass panel ky-ngo-destiny-panel" data-dp="kyngo">
+                    <div class="section-title"><span>Thiên Mệnh · Kỳ Ngộ</span><i>缘</i></div>
+                    <p class="muted ky-ngo-intro">Kỳ Ngộ có thể xuất hiện khi Tu Luyện, Bế Quan, Lịch Luyện, đi Bí Cảnh, Đột Phá hoặc di chuyển. Lựa chọn của bạn sẽ thay đổi Khí Vận và Nghiệp Lực.</p>
+                    <div id="kyNgoDestinyStats" class="ky-ngo-stat-row">
+                        <div><small>Cơ Duyên</small><b>—</b></div><div><small>Khí Vận</small><b>—</b></div><div><small>Nghiệp Lực</small><b>—</b></div>
+                    </div>
+                    <div id="kyNgoPendingHint" aria-busy="true" class="tt-loading mode-info ky-ngo-hint">Đang quan sát thiên cơ...</div>
+                    <div class="actions"><button class="purple" onclick="openKyNgoCenter()">Mở Kỳ Ngộ</button></div>
+                </article>
+                <article class="glass panel title-equip-panel" data-dp="danhhieu">
+                    <div class="section-title">
+                        <span>🏷️ Danh hiệu</span>
+
+                        <button id="toggleTitleListBtn"
+                                class="ghost small"
+                                type="button"
+                                onclick="toggleTitleEquipList()">
+                            Xem danh hiệu
+                        </button>
+                    </div>
+
+                    <div id="titleEquipSummary" class="mode-info">
+                        Chưa trang bị danh hiệu.
+                    </div>
+
+                    <div id="titleEquipList" class="title-equip-list hidden"></div>
+                </article>
+                <article class="glass panel profession-panel" data-dp="nghe">
+                    <div class="section-title"><span>🔥 Đan Đạo · 🔨 Khí Đạo</span></div>
+                    <div class="crafting-quick-grid profession-grid">
+                            <div class="alchemy-teaser profession-card"><div class="profession-title">🔥 Đan Đạo</div><div class="profession-rank-label">Cấp bậc</div><strong id="danDaoLevel">Phàm cấp Đan Sư</strong><p id="danDaoExp" class="muted">EXP 0 / 0</p><div class="profession-progress"><i id="danDaoProgress"></i></div><p id="danDaoBusy" class="muted">Sẵn sàng luyện đan.</p><button class="gold" onclick="openAlchemy()">Mở Luyện Đan</button></div>
+                            <div class="alchemy-teaser profession-card"><div class="profession-title">🔨 Khí Đạo</div><div class="profession-rank-label">Cấp bậc</div><strong id="khiDaoLevel">Phàm cấp Luyện Khí Sư</strong><p id="khiDaoExp" class="muted">EXP 0 / 0</p><div class="profession-progress"><i id="khiDaoProgress"></i></div><p id="khiDaoBusy" class="muted">Sẵn sàng luyện khí.</p><div class="actions profession-actions"><button class="blue" onclick="openForging()">Luyện Khí</button><button class="purple" onclick="openForgeEnhancePanel()">Cường hóa</button><button class="gold" onclick="openForgeEvolutionPanel()">Tiến hóa</button></div></div>
+                        </div>
+                </article>
+                <div class="loadout-layout">
+                    <article class="glass panel equipment-panel" data-dp="trangbi">
+                        <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/kiem-chien-dau.webp" alt="" loading="lazy" decoding="async">Trang bị đang mang</span><i>✦</i></div>
+                        <div class="equipment-paperdoll">
+                            <div class="equip-slot" data-slot="Đầu Khôi"><small>Đầu Khôi</small><div id="equip-Đầu-Khôi" class="equip-slot-card">Trống</div></div>
+                            <div class="equip-slot" data-slot="Vũ Khí"><small>Vũ Khí</small><div id="equip-Vũ-Khí" class="equip-slot-card">Trống</div></div>
+                            <div class="paperdoll-center"><div class="paperdoll-aura"></div><div class="battle-character-image chibi-left chibi-state-idle v24-chibi-equipment" aria-label="Kiếm tu chibi"></div><b id="equipmentName">Đạo Hữu</b><span class="muted">Pháp thân hiện tại</span></div>
+                            <div class="equip-slot" data-slot="Giáp"><small>Giáp</small><div id="equip-Giáp" class="equip-slot-card">Trống</div></div>
+                            <div class="equip-slot" data-slot="Hộ Uyển"><small>Hộ Uyển</small><div id="equip-Hộ-Uyển" class="equip-slot-card">Trống</div></div>
+                            <div class="equip-slot" data-slot="Hài"><small>Hài</small><div id="equip-Hài" class="equip-slot-card">Trống</div></div>
+                            <div class="equip-slot" data-slot="Pháp Bảo"><small>Pháp Bảo</small><div id="equip-Pháp-Bảo" class="equip-slot-card">Trống</div></div>
+                        </div>
+                        <div class="actions"><button class="blue" onclick="openPage('inventory')"><img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="ui-inline-icon" alt=""> Mở Giới Chỉ</button><button class="purple" onclick="openSkillLoadout()">Kỹ Năng</button><button class="gold" onclick="openCongPhap()">Công Pháp</button></div>
+                        <div id="skillLoadoutSummary" class="mode-info">Chủ Động 0/2 · Bị Động 0/1 · Tâm Pháp 0/0 · Thần Thông 0/0</div>
+                    </article>
+                    <article class="glass panel cultivation-panel" data-dp="tuluyen">
+                        <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/dong-phu.webp" alt="" loading="lazy" decoding="async">Động Phủ · Tu luyện & Phá Cảnh</span><i>☯</i></div>
+                        <p>Tu luyện nhận EXP. Khi EXP đầy có thể Thăng Tầng; tầng cuối cần đủ Cơ Duyên để Đột Phá hoặc Độ Kiếp.(Cơ duyển có thể nhận thêm thông qua bí cảnh)</p>
+                        <div id="cultivationActionsPage" class="actions"></div><p id="cultivateCd" class="muted"></p><p id="retreatInfo" class="muted"></p>
+                        <div class="actions"><button class="ghost" onclick="toggleGlobalPillBuffs()">Hiệu lực Linh Đan</button><button class="purple" onclick="openDaoTamCenter()">Đạo Tâm · Thiên Kiếp</button><button class="blue" onclick="openThanHonCenter()">Thần Hồn · Thần Thức</button></div>
+                        <div id="globalPillBuffs" class="mode-info hidden"></div>
+                        <div id="daoTamMiniSummary" class="mode-info">Đạo Tâm 300/1000 · Bình Ổn · chưa có Tâm Ma hay Thiên Kiếp đang chờ.</div>
+                        <div id="thanHonMiniSummary" class="mode-info">Thần Hồn chưa thức tỉnh. Đạt Thần Du để mở Thần Thức.</div>
+                        <div class="actions"><select id="retreatMinutes"><option value="240">4 giờ</option><option value="300">5 giờ</option><option value="360">6 giờ</option><option value="420">7 giờ</option><option value="480">8 giờ</option></select><button class="purple" onclick="startRetreat()">Bế Quan</button><button class="blue" onclick="claimRetreat()">Xuất Quan</button><button class="gold" onclick="openDongPhuDecor()">Bài trí Động Phủ</button></div>
+                        
+                    </article>
+                </div>
+            </section>
+
+            <section id="page-quests" class="page">
+                <article class="glass panel">
+                    <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/nhiem-vu.webp" alt="" loading="lazy" decoding="async">Lộ Trình Nhập Môn</span><i>✦</i></div>
+                    <p class="muted">Hoàn thành lần lượt các nhiệm vụ để làm quen với toàn bộ chức năng chính.</p>
+                    <div id="questGuide"><div class="mode-info">Đang tải nhiệm vụ...</div></div>
+                    <div id="questOptional"></div>
+                </article>
+            </section>
+
+            <section id="page-welfare" class="page">
+                <article class="glass panel">
+                    <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/phuc-loi.webp" alt="" loading="lazy" decoding="async">Phúc Lợi Hằng Ngày</span><i>✦</i></div>
+                    <div id="vipWelfareInfo" aria-busy="true" class="tt-loading mode-info">Đang tải trạng thái VIP...</div>
+
+                    <h3 class="sub-title">📋 Nhiệm vụ hằng ngày</h3>
+                    <div id="dailyQuestGrid" class="item-grid"><p class="muted">Đang tải nhiệm vụ...</p></div>
+
+                    <h3 class="sub-title">📅 Điểm danh 30 ngày</h3>
+                    <div id="checkinSummary" aria-busy="true" class="tt-loading mode-info">Đang tải điểm danh...</div>
+                    <div class="actions"><button id="checkinBtn" class="gold" onclick="claimDailyCheckin()">Điểm danh hôm nay</button></div>
+                    <div id="checkinGrid" class="item-grid"></div>
+
+                    <h3 class="sub-title">🎟️ Giftcode</h3>
+                    <div class="social-search">
+                        <input id="giftcodeInput" maxlength="64" placeholder="Nhập tên Giftcode">
+                        <button class="purple" onclick="redeemGiftcode()">Nhận Gift</button>
+                    </div>
+                </article>
+            </section>
+
+            <section id="page-events" class="page">
+                <article class="glass panel">
+                    <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/su-kien.webp" alt="" loading="lazy" decoding="async">Sự Kiện Thiên Địa</span><i>✦</i></div>
+                    <div id="eventStatus" aria-busy="true" class="tt-loading mode-info">Đang dò thiên tượng...</div>
+                    <div id="eventContent"></div>
+                </article>
+            </section>
+
+            <section id="page-resources" class="page">
+                <article class="glass panel">
+
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/san-vat.webp"
+                                 class="section-title-icon"
+                                 alt="Sản Vật">
+                            Sản Vật
+                        </span>
+                    </div>
+
+                    <p class="muted">
+                        Hai khu vực tự đổi theo tu vi. Mỗi lần Tìm kiếm mất đúng 30 phút và không thể giảm thời gian.
+                    </p>
+
+                    <div class="resource-profession-card">
+                        <div>
+                            <b id="resourceLevel">Sản Vật cấp 1</b>
+                            <small id="resourceYield">Sản lượng 1–3 / lần</small>
+                        </div>
+
+                        <span id="resourceExp">EXP 0 / 0</span>
+
+                        <div class="profession-progress">
+                            <i id="resourceProgress"></i>
+                        </div>
+                    </div>
+
+                    <div id="resourceStatus" class="mode-info">
+                        Đang dò khu vực Sản vật...
+                    </div>
+
+                    <div id="resourceCards" class="crafting-quick-grid"></div>
+
+                </article>
+            </section>
+
+            <section id="page-pets" class="page">
+                <article class="glass panel">
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/linh-thu.webp" class="section-title-icon" alt="">
+                            Linh Thú
+                        </span>
+                    </div>
+                    <p class="muted">Tối đa 10 trứng và 10 Linh Thú đã nở. Độ no giảm 1 điểm mỗi 3 phút 36 giây; về 0 Linh Thú sẽ rời đi vĩnh viễn.</p>
+                    <div class="pet-summary-grid">
+                        <div id="petActive" class="mode-info">Chưa có Linh Thú đồng hành.</div>
+                        <div id="petCapacity" class="mode-info">Kho trứng 0/10 · Linh Thú 0/10</div>
+                    </div>
+                    <h3 class="sub-title">🥚 Kho trứng & Ấp trứng</h3>
+                    <div id="petEggs" class="pet-grid"></div>
+                    <h3 class="sub-title sub-title-with-icon">
+                        <img loading="lazy" decoding="async" src="/static/assets/menu/linh-thu.webp" class="ui-inline-icon" alt="">
+                        Linh Thú đã nở
+                    </h3>
+                    <div id="petList" class="pet-grid"></div>
+                </article>
+            </section>
+
+            <section id="page-fight" class="page">
+                <article class="glass panel map-panel">
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/lich-luyen.webp" class="section-title-icon" alt="">
+                            Lịch Luyện & Di Chuyển
+                        </span>
+                        <i>✦</i>
+                    </div>
+                    <p class="muted">Chọn Thế Giới → Khu Vực → Bản Đồ rồi Truyền Tống tới đó. Tới bản đồ chiến đấu, mở tab <b>Chiến Trường</b> để săn yêu thú cùng các đạo hữu.</p>
+                    <div id="currentMap" aria-busy="true" class="tt-loading mode-info">Đang xác định vị trí...</div>
+                    <div class="map-tree-tools" role="group" aria-label="Thu gọn cây bản đồ">
+                        <button type="button" class="ghost small" onclick="setAllMapFolds(true)">Mở tất cả</button>
+                        <button type="button" class="ghost small" onclick="setAllMapFolds(false)">Thu gọn tất cả</button>
+                        <button type="button" class="ghost small" onclick="focusCurrentMapFold()">📍 Về vị trí hiện tại</button>
+                    </div>
+                    <div id="worldMapTree" class="map-tree"></div>
+                    <div id="mapDetail" class="map-detail"></div>
+                </article>
+
+                <article class="glass panel bf-party-panel">
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/quan-he.webp" class="section-title-icon" alt="">
+                            Tổ Đội
+                        </span>
+                        <i>◈</i>
+                    </div>
+                    <div id="bfPartyFight" class="bf-party-box" data-bf-party>Đang tải Tổ Đội...</div>
+                </article>
+            </section>
+
+            <section id="page-battlefield" class="page">
+                <article class="glass panel bf-panel">
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="section-title-icon" alt="">
+                            Chiến Trường
+                        </span>
+                        <span id="bfMapName" class="bf-map-name"></span>
+                    </div>
+                    <div id="bfStatus" class="bf-status" aria-live="polite">Đang định vị nhân vật...</div>
+                    <div id="bfStageWrap" class="bf-stage-wrap">
+                        <canvas id="bfCanvas" class="bf-canvas" tabindex="0" aria-label="Bản đồ Chiến Trường. Dùng W A S D hoặc phím mũi tên để di chuyển, nhấp để đi tới hoặc chọn mục tiêu."></canvas>
+                        <div id="bfEmpty" class="bf-empty hidden"></div>
+                        <div id="bfLoading" class="bf-loading hidden" role="status" aria-live="polite"><div class="bf-spinner" aria-hidden="true"></div><b>Đang tải Chiến Trường…</b><small id="bfLoadingStep"></small></div>
+                    </div>
+                    <p class="bf-help muted"><span class="bf-help-pc">💻 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc phím mũi tên để di chuyển · nhấp chuột để đi tới / chọn mục tiêu.</span> <span class="bf-help-touch">📱 Chạm vào bản đồ để di chuyển hoặc chọn yêu thú, đạo hữu.</span></p>
+                    <div class="bf-grid">
+                        <section id="bfTarget" class="bf-card bf-target" aria-live="polite"></section>
+                        <section class="bf-card">
+                            <h3 class="bf-card-title">Tổ Đội</h3>
+                            <div id="bfParty" class="bf-party-box" data-bf-party></div>
+                        </section>
+                    </div>
+                </article>
+            </section>
+
+            <section id="page-history" class="page">
+                <article class="glass panel">
+
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/lich-su.webp"
+                                 class="section-title-icon"
+                                 alt="Lịch sử">
+                            Lịch sử
+                        </span>
+
+                        <i>
+                            <img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp"
+                                 class="ui-inline-icon"
+                                 alt="">
+                        </i>
+                    </div>
+
+                    <div class="social-tabs history-tabs">
+                        <button class="ghost" onclick="loadHistoryTab('battle')">
+                            Lịch sử Lịch Luyện
+                        </button>
+
+                        <button class="red" onclick="loadHistoryTab('raid')">
+                            Đột kích / Bị đột kích
+                        </button>
+
+                        <button class="purple" onclick="loadHistoryTab('retreat')">
+                            Lịch sử Bế Quan
+                        </button>
+
+                        <button class="gold" onclick="loadHistoryTab('pvp')">
+                            Lịch sử Đối Chiến
+                        </button>
+
+                        <button class="blue" onclick="loadHistoryTab('craft')">
+                            Luyện Đan / Luyện Khí
+                        </button>
+
+                        <button class="ghost" onclick="loadHistoryTab('resource')">
+                            Tìm kiếm Sản vật
+                        </button>
+                    </div>
+
+                    <div id="battleHistoryList" class="rank-list"></div>
+
+                    <div id="battleHistoryDetail" class="combat-log">
+                        Chọn một mục lịch sử để xem chi tiết.
+                    </div>
+
+                </article>
+            </section>            <section id="page-worldchat" class="page"><article class="glass panel"><div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/quan-he.webp" alt="" loading="lazy" decoding="async">Chat Thế Giới</span><button class="ghost small popup-x" aria-label="Đóng" title="Đóng" onclick="openPage('home')">✕</button></div><div id="worldChatList" class="world-chat-list"></div><div class="chat-compose"><input id="worldChatInput" maxlength="200" placeholder="Nhập lời muốn nói với thế giới..."><button class="blue" onclick="sendWorldChat()">Gửi</button></div></article></section>
+            <section id="page-raid" class="page"><article class="glass panel"><div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/dong-phu.webp" alt="" loading="lazy" decoding="async">Đột kích động phủ</span><button class="ghost small popup-x" aria-label="Đóng" title="Đóng" onclick="openPage('home')">✕</button></div><p class="muted">Mỗi lần dò tìm hiển thị tối đa 10 tu sĩ ngẫu nhiên đang Bế Quan. Đột kích hợp lệ sẽ khiến hai bên trở thành Kẻ Thù.</p><div class="actions"><button class="red" onclick="loadRaidTargets()">Dò 10 động phủ</button></div><div id="raidTargetList" class="social-grid"></div><div id="raidResult" class="combat-log">Chọn một tu sĩ đang Bế Quan để xem lựa chọn đột kích.</div></article></section>
+
+            <section id="page-social" class="page">
+                <article class="glass panel">
+
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/quan-he.webp"
+                                 class="section-title-icon"
+                                 alt="Quan Hệ">
+                            Quan Hệ
+                        </span>
+                    </div>
+
+                    <div class="social-tabs">
+                        <button class="ghost" onclick="loadSocial(0)">Đạo Hữu</button>
+                        <button class="purple" onclick="loadSocial(1)">Đạo Lữ</button>
+                        <button class="red" onclick="loadSocial(2)">Kẻ Thù</button>
+                        <button class="blue" onclick="openPrivateChat()">Tin nhắn riêng</button>
+                        <button class="gold" onclick="openTradeCenter()">Giao dịch</button>
+                    </div>
+
+                    <div class="social-search">
+                        <input id="socialSearchInput" placeholder="Tìm theo đạo hiệu">
+                        <button class="blue" onclick="searchSocial()">Tìm</button>
+                    </div>
+
+                    <div id="socialRequests" class="social-requests"></div>
+                    <div id="socialList" class="social-grid"></div>
+                    <div id="privateChatDock" class="private-chat-dock hidden">
+                        <div class="private-chat-head"><b>💬 Tin nhắn riêng</b><button class="ghost small popup-x" onclick="closePrivateChat()" aria-label="Đóng" title="Đóng">✕</button></div>
+                        <div class="private-chat-layout">
+                            <aside id="privateChatContacts" class="private-chat-contacts"><p class="muted">Đang tải Đạo Hữu...</p></aside>
+                            <section class="private-chat-main">
+                                <div id="privateChatTitle" class="private-chat-title">Chọn một Đạo Hữu để trò chuyện</div>
+                                <div id="privateChatMessages" class="private-chat-messages"><p class="muted">Chưa chọn cuộc trò chuyện.</p></div>
+                                <div class="chat-compose"><input id="privateChatInput" maxlength="300" placeholder="Nhắn riêng cho Đạo Hữu..."><button class="blue" onclick="sendPrivateChat()">Gửi</button></div>
+                            </section>
+                        </div>
+                    </div>
+                    <div id="tradeCenter" class="trade-center hidden">
+                        <div class="private-chat-head"><b>🤝 Giao dịch trực tiếp</b><button class="ghost small popup-x" onclick="closeTradeCenter()" aria-label="Đóng" title="Đóng">✕</button></div>
+                        <p class="muted">Gửi yêu cầu trước. Sau khi đối phương chấp nhận, hai bên đặt vật phẩm vào hai ô và cùng xác nhận.</p>
+                        <div id="tradeOfferList" class="trade-offer-list"><p class="muted">Đang tải yêu cầu giao dịch...</p></div>
+                    </div>
+
+
+                </article>
+            </section>            <section id="page-inventory" class="page"><article class="glass panel"><div class="section-title"><span>Giới Chỉ</span><i><img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="ui-inline-icon" alt=""></i></div><div id="inventoryTabs" class="inventory-tabs" role="tablist" aria-label="Phân loại vật phẩm">
+<button type="button" class="inventory-tab" data-inventory-tab="dan" onclick="setInventoryCategory('dan')">Đan <span>0</span></button>
+<button type="button" class="inventory-tab active" data-inventory-tab="trang_bi" onclick="setInventoryCategory('trang_bi')">Trang bị <span>0</span></button>
+<button type="button" class="inventory-tab" data-inventory-tab="duoc_lieu" onclick="setInventoryCategory('duoc_lieu')">Dược liệu <span>0</span></button>
+<button type="button" class="inventory-tab" data-inventory-tab="khoang_vat" onclick="setInventoryCategory('khoang_vat')">Khoáng vật <span>0</span></button>
+<button type="button" class="inventory-tab" data-inventory-tab="tien" onclick="setInventoryCategory('tien')">Tiền <span>0</span></button>
+<button type="button" class="inventory-tab" data-inventory-tab="khac" onclick="setInventoryCategory('khac')">Khác <span>0</span></button>
+</div><div id="inventoryGrid" class="item-grid"></div></article></section>
+            <section id="page-city" class="page">
+                <article class="glass panel">
+
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/vao-thanh.webp"
+                                 class="section-title-icon"
+                                 alt="Thành Trì">
+                            Thành Trì
+                        </span>
+                    </div>
+
+                    <div id="cityInfo" class="mode-info">
+                        Chỉ có thể vào thành tại khu vực an toàn.
+                    </div>
+
+                    <div id="cityLocations" class="city-grid"></div>
+                    <div id="cityNpcPanel" class="city-npc hidden"></div>
+                    <div id="shopTabs" class="shop-tabs"></div>
+                    <div id="shopGrid" class="item-grid"></div>
+</article>
+            </section>
+            <section id="page-rank" class="page">
+                <article class="glass panel">
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/bxh.webp"
+                                 class="section-title-icon"
+                                 alt="Thiên Bảng">
+                            Thiên Bảng
+                        </span>
+                    </div>
+
+                    <div class="social-tabs rank-tabs">
+                        <button id="rankTabTuVi" class="ghost" onclick="loadRank('tu_vi')">Tu Vi</button>
+                        <button id="rankTabBiCanh" class="ghost" onclick="loadRank('bi_canh')">Bí Cảnh</button>
+                        <button id="rankTabTienTai" class="ghost" onclick="loadRank('tien_tai')">Tiền Tài</button>
+                        <button id="rankTabTongMon" class="ghost" onclick="loadRank('tong_mon')">Tông Môn</button>
+                    </div>
+                    <div id="rankList" class="rank-list"></div>
+                </article>
+            </section>
+            <section id="page-dungeon" class="page">
+                <article class="glass panel">
+
+                    <div class="section-title">
+                        <span class="section-title-with-icon">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/bi-canh.webp"
+                                 class="section-title-icon"
+                                 alt="Bí Cảnh">
+                            Vân Hải Cổ Cảnh
+                        </span>
+                        <i>✦</i>
+                    </div>
+
+                    <div id="dungeonInfo" class="mode-info">
+                        Đang dò xét bí cảnh...
+                    </div>
+
+                    <div id="dungeonBuffChoice"
+                         class="mode-info"
+                         style="display:none">
+                    </div>
+
+                    <div class="actions dungeon-actions">
+                        <button id="dungeonStartBtn"
+                                class="purple"
+                                onclick="startDungeon()">
+                            <img loading="lazy" decoding="async" src="/static/assets/menu/bi-canh.webp"
+                                 class="ui-inline-icon"
+                                 alt="">
+                            Tiến vào Bí Cảnh
+                        </button>
+                    </div>
+
+                    <div id="dungeonLog" class="combat-log">
+                        Mỗi ngày có số lượt giới hạn. Vượt đủ quái trong tầng để tiến lên tầng kế tiếp.
+                    </div>
+
+                </article>
+            </section>
+
+            <section id="page-sect" class="page">
+                <article class="glass panel">
+                    <div class="section-title"><span>Tiên Sơn Đại Điện</span><button class="gold small sect-rank-btn" onclick="openSectRanking()">Tìm Tông Môn</button></div>
+                    <div id="sectCurrent" aria-busy="true" class="tt-loading mode-info">Đang tải thông tin Tông Môn...</div>
+                    <div id="sectActions" class="sect-actions"></div>
+                    <div id="sectFeatureTabs" class="sect-feature-tabs hidden">
+                        <button class="ghost active" onclick="showSectFeature('donate',this)">Đóng góp</button>
+                        <button class="ghost" onclick="showSectFeature('treasure',this)">Tông Môn Bảo Các</button>
+                        <button class="ghost" onclick="showSectFeature('formation',this)">Trận Pháp Tông Môn</button>
+                        <button class="ghost" onclick="showSectFeature('chat',this)">Chat Tông Môn</button>
+                    </div>
+                    <div id="sectDonatePanel" class="sect-feature-panel hidden"></div>
+                    <div id="sectTreasurePanel" class="sect-feature-panel hidden"></div>
+                    <div id="sectFormationPanel" class="sect-feature-panel hidden"></div>
+                    <div id="sectChatPanel" class="sect-feature-panel hidden"></div>
+                    <div id="sectMembersSection" class="hidden"><h3 class="sub-title">Thành viên</h3><div id="sectMembers" class="rank-list"></div></div>
+                </article>
+            </section>
+            <div id="tradeRoomModal" class="trade-room-modal hidden" aria-modal="true" role="dialog">
+                <div class="trade-backdrop"></div>
+                <article class="glass panel trade-room-popup">
+                    <div class="section-title trade-room-title">
+                        <span>🤝 Phòng Giao Dịch</span>
+                        <button class="red small" onclick="leaveTradeRoom()">Thoát giao dịch</button>
+                    </div>
+                    <div id="tradeRoomStatus" aria-busy="true" class="tt-loading mode-info">Đang đồng bộ phiên giao dịch...</div>
+                    <div class="trade-dual-grid">
+                        <section class="trade-side mine">
+                            <div class="trade-side-head"><b id="tradeMineName">Bạn</b><span id="tradeMineConfirm" class="trade-confirm-state">Chưa xác nhận</span></div>
+                            <div id="tradeMineItems" class="trade-drop-zone"><p class="muted">Chưa đặt vật phẩm.</p></div>
+                            <div class="trade-add-box">
+                                <select id="tradeItemSelect" onchange="syncTradeQuantityMax()"></select>
+                                <input id="tradeQuantity" type="number" min="1" value="1" inputmode="numeric">
+                                <button class="blue" onclick="tradeAddItem()">+ Đặt vào giao dịch</button>
+                            </div>
+                        </section>
+                        <section class="trade-side theirs">
+                            <div class="trade-side-head"><b id="tradeOtherName">Đối phương</b><span id="tradeOtherConfirm" class="trade-confirm-state">Chưa xác nhận</span></div>
+                            <div id="tradeOtherItems" class="trade-drop-zone"><p class="muted">Đối phương chưa đặt vật phẩm.</p></div>
+                        </section>
+                    </div>
+                    <div class="trade-warning">⚠️ Mọi thay đổi vật phẩm sẽ hủy xác nhận của cả hai bên. Chỉ khi cả hai cùng xác nhận thì vật phẩm mới được chuyển.</div>
+                    <div class="trade-room-actions">
+                        <button id="tradeConfirmBtn" class="gold" onclick="tradeConfirmSession()">Xác nhận giao dịch</button>
+                        <button class="red" onclick="leaveTradeRoom()">Thoát & trả vật phẩm</button>
+                    </div>
+                </article>
+            </div>
+</main>
+
+
+        <div id="pvpSearchModal" class="pvp-modal hidden" aria-modal="true" role="dialog">
+            <div class="pvp-backdrop"></div>
+            <article class="pvp-popup glass panel">
+                <div class="section-title"><span><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Tìm đối thủ chiến đấu</span><button class="ghost small popup-x" onclick="cancelPvpSearch()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <div class="pvp-searching"><div class="pvp-spinner">☯</div><h3>Đang tìm trận</h3><p id="pvpSearchTime">00:00</p><p class="muted">Chỉ ghép người chơi chênh lệch không quá 1 đại cảnh giới.</p><button class="ghost" onclick="cancelPvpSearch()">Hủy tìm trận</button></div>
+            </article>
+        </div>
+
+        <div id="pvpBattleModal" class="pvp-modal hidden" aria-modal="true" role="dialog">
+            <div class="pvp-backdrop"></div>
+            <article class="pvp-popup pvp-battle glass panel">
+                <div class="section-title"><span><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Đối Chiến Tu Sĩ</span><div class="pvp-title-actions"><span id="pvpTurnLabel">Lượt 1</span><button id="pvpCloseTop" class="ghost small popup-x hidden" aria-label="Đóng" title="Đóng" onclick="closePvpBattle()">✕</button></div></div>
+                <div id="pvpFirstReason" class="mode-info"></div>
+                <div class="battle-stage"><div id="pvpPlayerFighter" class="fighter player-fighter"><div id="pvpMyChibi" class="combat-chibi-wrap battle-character-wrap"><div class="battle-character-image chibi-left chibi-state-idle" aria-label="Nhân vật bên trái"></div></div><b id="pvpMyName">Bạn</b><span id="pvpMyHp">HP</span><span id="pvpMyEnergy">Nội năng</span></div><div class="versus">VS</div><div id="pvpEnemyFighter" class="fighter monster-fighter"><div id="pvpEnemyChibi" class="combat-chibi-wrap enemy battle-character-wrap"><div class="battle-character-image chibi-right chibi-state-idle" aria-label="Nhân vật bên phải"></div></div><b id="pvpEnemyName">Đối thủ</b><span id="pvpEnemyHp">HP</span></div></div>
+                <div class="pvp-turn-clock"><b id="pvpTurnStatus">Đang chờ...</b><span id="pvpTurnClock">15s</span></div>
+                <div id="pvpActions" class="combat-actions"><button class="red" onclick="pvpNormal()"><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Đánh thường</button><button class="purple" onclick="openPvpSkills()">Kỹ năng</button><button class="blue" onclick="openPvpBag()"><img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="ui-inline-icon" alt=""> Túi đồ</button></div>
+                <div id="pvpLog" class="combat-log"></div>
+                <div id="pvpPicker" class="combat-picker hidden"><div class="picker-head"><b id="pvpPickerTitle">Kỹ năng</b><button class="ghost small" onclick="closePvpPicker()">Đóng</button></div><div id="pvpPickerGrid" class="item-grid"></div></div>
+            </article>
+        </div>
+
+        <div id="sectRankModal" class="pvp-modal hidden" aria-modal="true" role="dialog">
+            <div class="pvp-backdrop" onclick="closeSectRanking()"></div>
+            <article class="pvp-popup glass panel sect-ranking-popup"><div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/tong-mon.webp" alt="" loading="lazy" decoding="async">Tìm / Gia nhập Tông Môn</span><button class="ghost small popup-x" onclick="closeSectRanking()" aria-label="Đóng" title="Đóng">✕</button></div><div class="row" style="margin-bottom:10px"><input id="sectSearchInput" maxlength="30" placeholder="Nhập tên Tông Môn hoặc Tông chủ..." onkeydown="if(event.key==='Enter')openSectRanking(this.value)"><button class="blue" onclick="openSectRanking($('sectSearchInput').value)">Tìm</button></div><div id="sectRankingList" class="rank-list"></div></article>
+        </div>
+
+        <div id="equipmentPickerModal" class="pvp-modal hidden" aria-modal="true" role="dialog">
+            <div class="pvp-backdrop" onclick="closeEquipmentPicker()"></div>
+            <article class="pvp-popup glass panel equipment-picker-popup"><div class="section-title"><span id="equipmentPickerTitle">Chọn Trang Bị</span><button class="ghost small popup-x" onclick="closeEquipmentPicker()" aria-label="Đóng" title="Đóng">✕</button></div><div id="equipmentPickerGrid" class="item-grid"></div></article>
+        </div>
+
+        <div id="ttTeleport" class="tt-teleport hidden" role="dialog" aria-modal="true" aria-labelledby="ttTeleportTitle">
+            <div class="tt-teleport-core">
+                <div class="tt-teleport-rune" aria-hidden="true"><i></i><i></i><i></i></div>
+                <h2 id="ttTeleportTitle">Đang truyền tống</h2>
+                <p id="ttTeleportDest" class="tt-teleport-dest"></p>
+                <div class="tt-teleport-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ttTeleportFill"></i></div>
+                <b id="ttTeleportLeft" class="tt-teleport-left"></b>
+                <button type="button" class="ghost small" onclick="cancelTeleport()">Hủy truyền tống</button>
+            </div>
+        </div>
+
+        <div id="battleModal" class="battle-modal hidden" aria-modal="true" role="dialog">
+            <div class="battle-backdrop"></div>
+            <div class="battle-popup-wrap">
+                <article class="battle glass panel">
+                    <div class="section-title"><span><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Trận Lịch Luyện</span><span id="battleTurn">Lượt 1</span></div>
+                    <div id="battlePartyBar" class="bf-battle-party hidden" aria-live="polite"></div>
+                    <div id="combatActions" class="combat-actions combat-actions-top">
+                        <button class="purple" onclick="openSkillPicker()">Kỹ năng</button>
+                        <button class="blue" onclick="openCombatBag()"><img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="ui-inline-icon" alt=""> Giới Chỉ</button>
+                        <button class="red" onclick="combatNormal()"><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Đánh thường</button>
+                        <button id="vipAutoFightBtn" class="gold hidden" onclick="toggleVipAutoCombat()">Tự động đánh (VIP)</button>
+                        <button class="ghost" onclick="toggleCombatPillBuffs()">Buff Linh Đan</button>
+                        <button class="ghost" onclick="toggleCombatCurrentStats()">Chỉ số</button>
+                        <button class="ghost" onclick="combatFlee()">Chạy trốn</button>
+                    </div>
+                    <div id="combatPillBuffs" class="mode-info hidden"></div>
+                    <div id="combatCurrentStats" class="mode-info hidden"></div>
+                    <div id="combatSkillEffects" class="v68-combat-effects hidden"></div>
+                    <div id="combatPicker" class="combat-picker hidden"><div class="picker-head"><b id="pickerTitle">Chọn</b><button class="ghost small" onclick="closeCombatPicker()">Đóng</button></div><div id="pickerGrid" class="item-grid"></div></div>
+                    <div class="battle-stage">
+                        <div id="pvePlayerFighter" class="fighter player-fighter">
+                            <div id="pvePlayerChibi" class="combat-chibi-wrap v24-combat-wrap battle-character-wrap"><div class="battle-character-image chibi-left chibi-state-idle" aria-label="Nhân vật chiến đấu"></div></div>
+                            <b id="battlePlayer">Đạo Hữu</b><span id="battlePlayerHp">HP 100</span><span id="battleEnergy">Nội năng 50/50</span>
+                        </div><div class="versus">VS</div><div id="pveEnemyFighter" class="fighter monster-fighter"><div class="monster-orb">狼</div><b id="monsterName">Huyết Lang</b><span id="monsterHp">HP ?</span></div>
+                    </div>
+                    <button id="startFightBtn" class="red giant hidden" disabled>Hãy chọn quái trong Lịch Luyện</button>
+                    <div id="combatLog" class="combat-log">Bắt đầu trận chiến rồi chọn hành động theo từng lượt.</div>
+                </article>
+            </div>
+        </div>
+
+        <div id="dungeonBattleModal" class="battle-modal hidden" aria-modal="true" role="dialog">
+            <div class="battle-backdrop"></div>
+            <div class="battle-popup-wrap dungeon-combat-wrap">
+                <article class="battle glass panel dungeon-combat-panel">
+                    <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/bi-canh.webp" alt="" loading="lazy" decoding="async">Vân Hải Cổ Cảnh</span><span id="dungeonBattleFloor">Tầng 1</span></div>
+                    <div id="dungeonBattleActions" class="combat-actions combat-actions-top">
+                        <button class="purple" onclick="openDungeonSkills()">Kỹ năng</button><button class="blue" onclick="openDungeonBag()"><img loading="lazy" decoding="async" src="/static/assets/menu/nhan-khong-gian.webp" class="ui-inline-icon" alt=""> Giới Chỉ</button><button class="red" onclick="dungeonNormal()"><img loading="lazy" decoding="async" src="/static/assets/kiem-chien-dau.webp" class="ui-inline-icon" alt=""> Đánh thường</button><button class="ghost" onclick="toggleDungeonPillBuffs()">Buff Linh Đan</button><button class="ghost" onclick="leaveDungeon()">Rời Bí Cảnh</button>
+                    </div>
+                    <div id="dungeonPillBuffs" class="mode-info hidden"></div>
+                    <div id="dungeonPicker" class="combat-picker hidden"><div class="picker-head"><b id="dungeonPickerTitle">Chọn</b><button class="ghost small" onclick="closeDungeonPicker()">Đóng</button></div><div id="dungeonPickerGrid" class="item-grid"></div></div>
+                    <div class="dungeon-mobile-stat-control">
+                        <button id="toggleDungeonStatsBtn"
+                                class="ghost small"
+                                type="button"
+                                onclick="toggleDungeonStats()">
+                            Hiện chỉ số
+                        </button>
+                    </div>
+
+                    <div id="dungeonBattleStats"
+                         class="dungeon-stat-grid dungeon-stats-mobile-hidden">
+                    </div>
+                    <div class="battle-stage dungeon-stage">
+                        <div id="dungeonPlayerFighter" class="fighter player-fighter">
+                            <div id="dungeonPlayerAvatar" class="v24-dungeon-avatar battle-character-wrap"><div class="battle-character-image chibi-left chibi-state-idle" aria-label="Nhân vật Bí Cảnh"></div></div>
+                            <b id="dungeonPlayerName">Đạo Hữu</b><span id="dungeonPlayerHp">HP</span><span id="dungeonPlayerEnergy">Nội năng</span>
+                        </div>
+                        <div class="versus">VS</div>
+                        <div id="dungeonEnemyFighter" class="fighter monster-fighter"><div class="dungeon-beast"><span>魄</span></div><b id="dungeonMonsterName">Huyễn Thú</b><span id="dungeonMonsterHp">HP</span></div>
+                    </div>
+                    <div id="dungeonTurnLabel" class="mode-info dungeon-turn-label">Lượt 1</div>
+                    <div id="dungeonModalBuffChoice" class="mode-info hidden"></div>
+                    <div id="dungeonBattleLog" class="combat-log">Bí Cảnh đã mở. Không thể rời giao diện cho tới khi hoàn thành, thất bại hoặc chủ động Rời Bí Cảnh.</div>
+                </article>
+            </div>
+        </div>
+
+        <div id="skillLoadoutModal" class="alchemy-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop" onclick="closeSkillLoadout()"></div>
+            <article class="alchemy-popup glass panel skill-loadout-popup v68-skill-popup">
+                <div class="section-title"><span>Kỹ Năng · Độ Thuần Thục</span><button class="ghost small popup-x" onclick="closeSkillLoadout()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <p class="muted">Mỗi kỹ năng được thu gọn thành một dòng. Bấm vào tên kỹ năng để xem chi tiết, EXP, Thuần Thục, hiệu ứng, combo và thao tác trang bị.</p>
+                <div id="skillLoadoutCounts" class="skill-loadout-counts v68-skill-counts"></div>
+                <div class="social-tabs v68-skill-tabs">
+                    <button data-skill-tab="chu_dong" class="blue" onclick="renderSkillLoadoutTab('chu_dong')">Chủ Động</button>
+                    <button data-skill-tab="bi_dong" class="ghost" onclick="renderSkillLoadoutTab('bi_dong')">Bị Động</button>
+                    <button data-skill-tab="tam_phap" class="ghost" onclick="renderSkillLoadoutTab('tam_phap')">Tâm Pháp</button>
+                    <button data-skill-tab="than_thong" class="ghost" onclick="renderSkillLoadoutTab('than_thong')">Thần Thông</button>
+                </div>
+                <div id="skillLoadoutGrid" class="items skill-loadout-grid v68-skill-grid"></div>
+            </article>
+        </div>
+
+        <div id="congPhapModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+            <div class="simple-modal-backdrop" onclick="closeCongPhap()"></div>
+            <div class="simple-modal-card glass panel cong-phap-modal">
+                <div class="section-title"><span>Công Pháp · Cây Lĩnh Ngộ</span><button class="ghost small popup-x" onclick="closeCongPhap()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <div class="cong-phap-toolbar">
+                    <div><small>Điểm Lĩnh Ngộ</small><b id="congPhapPoints">0</b></div>
+                    <div><small>Giới hạn kỹ năng</small><b id="congPhapSlots">—</b></div>
+                </div>
+                <div class="social-tabs cong-phap-element-tabs">
+                    <button data-cp-he="kim" onclick="loadCongPhapElement('kim')">Kim</button>
+                    <button data-cp-he="moc" onclick="loadCongPhapElement('moc')">Mộc</button>
+                    <button data-cp-he="thuy" onclick="loadCongPhapElement('thuy')">Thủy</button>
+                    <button data-cp-he="hoa" onclick="loadCongPhapElement('hoa')">Hỏa</button>
+                    <button data-cp-he="tho" onclick="loadCongPhapElement('tho')">Thổ</button>
+                    <button data-cp-he="vo" onclick="loadCongPhapElement('vo')">Vô</button>
+                </div>
+                <div id="congPhapContent" class="cong-phap-content"><p class="muted">Đang tải Công Pháp...</p></div>
+            </div>
+        </div>
+
+        <div id="alchemyModal" class="alchemy-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop"></div>
+            <article class="alchemy-popup glass panel">
+                <div class="section-title"><span>Luyện Đan</span><button class="ghost small popup-x" aria-label="Đóng" title="Đóng" onclick="closeAlchemy()">✕</button></div>
+                <div id="alchemyStatus" aria-busy="true" class="tt-loading mode-info">Đang kiểm tra đan lô và thảo dược...</div>
+                <div class="alchemy-form-grid alchemy-two-cols">
+                    <label>Lò luyện đan<select id="alchemyCauldron" onchange="updateAlchemyPreview()"></select></label>
+                    <label>Trận pháp<select id="alchemyFormation" onchange="updateAlchemyPreview()"><option value="">Không dùng Trận Pháp</option></select></label>
+                </div>
+                <div class="alchemy-herb-head">
+                    <div><h3 class="sub-title">Thảo dược trong lò</h3></div>
+                    <button class="blue small" onclick="addAlchemyHerbSlot()">+ Thêm thảo dược</button>
+                </div>
+                <div id="alchemyIngredients" class="alchemy-ingredients"></div>
+                <div class="alchemy-known-wrap">
+                    <button type="button" id="alchemyKnownToggle" class="alchemy-known-toggle" onclick="toggleKnownAlchemyRecipes()" aria-expanded="false">
+                        <span>📜 Công thức đan đã biết</span><span class="alchemy-toggle-icon">▾</span>
+                    </button>
+                    <div id="alchemyKnownRecipesPanel" class="alchemy-known-panel hidden">
+                        <div id="alchemyKnownRecipes" class="alchemy-known-list"><p class="muted">Chưa ghi nhận công thức nào.</p></div>
+                    </div>
+                </div>
+                <div id="alchemyResult" class="combat-log craft-result hidden"></div>
+                <button id="alchemyStartBtn" class="gold giant" onclick="startAlchemy()">BẮT ĐẦU LUYỆN ĐAN</button>
+            </article>
+        </div>
+
+
+        <div id="forgeModal" class="alchemy-modal forge-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop"></div>
+            <article class="alchemy-popup glass panel">
+                <div class="section-title"><span>Luyện Khí</span><button class="ghost small popup-x" aria-label="Đóng" title="Đóng" onclick="closeForging()">✕</button></div>
+                <div id="forgeStatus" aria-busy="true" class="tt-loading mode-info">Đang kiểm tra lò luyện khí và khoáng vật...</div>
+                <div class="alchemy-form-grid alchemy-two-cols">
+                    <label>Lò luyện khí<select id="forgeFurnace" onchange="updateForgePreview()"></select></label>
+                    <label>Bản vẽ<select id="forgeBlueprint" onchange="applyForgeBlueprintRecipe()"></select></label>
+                    <label>Trận pháp<select id="forgeFormation"><option value="">Không dùng Trận Pháp</option></select></label>
+                </div>
+                <div class="alchemy-herb-head"><div><h3 class="sub-title">Khoáng vật trong lò</h3><p class="muted">Chọn Bản Vẽ để hệ thống tự nạp đúng khoáng vật và số lượng cần thiết.</p></div><button class="blue small" onclick="applyForgeBlueprintRecipe()">↻ Nạp theo bản vẽ</button></div>
+                <div id="forgeRecipeHint" class="mode-info">Chọn Bản Vẽ để xem nguyên liệu cần dùng.</div>
+                <div id="forgeIngredients" class="alchemy-ingredients"></div>
+                <div id="forgeResult" class="combat-log craft-result hidden"></div>
+                <button id="forgeStartBtn" class="blue giant" onclick="startForging()">BẮT ĐẦU LUYỆN KHÍ</button>
+            </article>
+        </div>
+
+        <div id="enhanceModal" class="alchemy-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop" onclick="closeEnhancePanel()"></div>
+            <article class="alchemy-popup glass panel craft-side-popup">
+                <div class="section-title"><span>Cường Hóa Trang Bị</span><button class="ghost small popup-x" onclick="closeEnhancePanel()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <p class="muted">Không cần bản vẽ. Chỉ cần trang bị đã tháo và nguyên liệu cường hóa theo cấu hình.</p>
+                <div id="enhanceList" class="shop-grid craft-select-grid"></div>
+                <div id="enhanceDetail" class="mode-info">Chọn một trang bị để xem chi phí và tỷ lệ.</div>
+            </article>
+        </div>
+
+        <div id="evolutionModal" class="alchemy-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop" onclick="closeEvolutionPanel()"></div>
+            <article class="alchemy-popup glass panel craft-side-popup">
+                <div class="section-title"><span>Tiến Hóa Trang Bị</span><button class="ghost small popup-x" onclick="closeEvolutionPanel()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <p class="muted">Không cần bản vẽ. Tiến hóa dùng chính nguyên liệu trong công thức Luyện Khí gốc của trang bị và tăng 10% tinh khiết mỗi lần.</p>
+                <div id="evolutionList" class="shop-grid craft-select-grid"></div>
+                <div id="evolutionDetail" class="mode-info">Chọn một trang bị để xem nguyên liệu tiến hóa.</div>
+            </article>
+        </div>
+
+        <div id="shopQuantityModal" class="alchemy-modal hidden" aria-modal="true" role="dialog">
+            <div class="alchemy-backdrop" onclick="closeShopQuantity()"></div>
+            <article class="alchemy-popup glass panel shop-quantity-popup">
+                <div class="section-title"><span>Chọn Số Lượng</span><button class="ghost small popup-x" onclick="closeShopQuantity()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <h3 id="shopQuantityName">Vật phẩm</h3>
+                <p id="shopQuantityInfo" class="muted"></p>
+                <label class="shop-quantity-field">Số lượng<input id="shopQuantityInput" type="number" min="1" value="1" oninput="updateShopQuantityTotal()"></label>
+                <p id="shopQuantityTotal" class="mode-info"></p>
+                <div class="actions"><button class="ghost" onclick="closeShopQuantity()">Hủy</button><button class="gold" onclick="confirmShopQuantity()">Xác nhận mua</button></div>
+            </article>
+        </div>
+
+        <div id="dongPhuDecorModal" class="pvp-modal hidden" aria-modal="true" role="dialog">
+            <div class="pvp-backdrop" onclick="closeDongPhuDecor()"></div>
+            <article class="pvp-popup glass panel" style="max-width:980px;width:min(94vw,980px)">
+                <div class="section-title"><span class="section-title-with-icon"><img class="section-title-icon" src="/static/assets/menu/dong-phu.webp" alt="" loading="lazy" decoding="async">Bài Trí Động Phủ</span><button class="ghost small popup-x" onclick="closeDongPhuDecor()" aria-label="Đóng" title="Đóng">✕</button></div>
+                <p class="muted">Mỗi loại chỉ bài trí được 1 món. Thời hạn bắt đầu tính khi bài trí; hết hạn vật phẩm tự tiêu tán.</p>
+                <div id="dongPhuBonusSummary" aria-busy="true" class="tt-loading mode-info">Đang dò linh khí Động Phủ...</div>
+                <h3 class="sub-title">Đang bài trí</h3>
+                <div id="dongPhuActiveGrid" class="item-grid"></div>
+                <h3 class="sub-title">Vật phẩm trong Giới Chỉ</h3>
+                <div id="dongPhuCandidateGrid" class="item-grid"></div>
+            </article>
+        </div>
+
+        <div id="currencyModal" class="currency-modal hidden" aria-modal="true" role="dialog">
+            <div class="currency-backdrop" onclick="closeCurrencyPopup()"></div>
+            <article class="currency-popup glass panel">
+                <div class="section-title">
+                    <span class="section-title-with-icon">
+                        <img loading="lazy" decoding="async" src="/static/assets/tien-te.webp" class="section-title-icon" alt="">
+                        Tiền tệ
+                    </span>
+
+                    <button class="ghost small popup-x"
+                            aria-label="Đóng"
+                            title="Đóng"
+                            onclick="closeCurrencyPopup()">
+                        ✕
+                    </button>
+                </div>
+                <div id="currencyList" class="currency-list"><p class="muted">Đang tải...</p></div>
+            </article>
+        </div>
+
+        <div id="retreatLock" class="battle-modal hidden" aria-modal="true" role="dialog"><div class="battle-backdrop"></div><article class="battle-popup glass panel"><div class="section-title"><span>Đang Bế Quan</span><i>☯</i></div><p id="retreatLockText" class="mode-info">Đang nhập định...</p><p class="muted">Trong thời gian Bế Quan, toàn bộ chức năng gameplay bị khóa. Xuất Quan trước 90% thời gian sẽ không nhận EXP Bế Quan và chịu tổn thất tu vi.</p><div class="actions"><button class="blue giant" onclick="claimRetreat()">Xuất Quan</button></div></article></div>
+
+
+        <!-- V78: Tutorial tương tác cho người chơi mới -->
+        <div id="newbieTutorial" class="newbie-tutorial hidden" aria-live="polite">
+            <div id="tutorialShade" class="tutorial-shade"></div>
+            <div id="tutorialFocus" class="tutorial-focus"></div>
+            <div id="tutorialHand" class="tutorial-hand" aria-hidden="true">☝️</div>
+            <div id="tutorialBubble" class="tutorial-bubble glass">
+                <b id="tutorialTitle">Hướng dẫn nhập môn</b>
+                <p id="tutorialText"></p>
+                <small id="tutorialHint" class="tutorial-hint">Chạm vào ô sáng hoặc bấm “Tiếp” để sang bước sau.</small>
+                <div class="tutorial-actions">
+                    <small id="tutorialProgress"></small>
+                    <button class="ghost small" onclick="skipNewbieTutorial()">Bỏ qua</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="newbieGuideModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+            <div class="simple-modal-backdrop" onclick="closeNewbieGuide()"></div>
+            <div class="simple-modal-card glass panel newbie-guide-modal">
+                <div class="section-title">
+                    <span>📖 Tu Tiên Chỉ Dẫn · Động Phủ</span>
+                    <button class="ghost small popup-x" onclick="closeNewbieGuide()" aria-label="Đóng" title="Đóng">✕</button>
+                </div>
+                <p class="muted newbie-guide-subtitle">Toàn bộ hướng dẫn V68 được gom tại Động Phủ. Chọn một chức năng để đọc hoặc chạy chỉ dẫn trực tiếp.</p>
+                <div id="newbieGuideList" class="newbie-guide-list"></div>
+            </div>
+        </div>
+
+        <div id="gameResultModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+            <div class="simple-modal-backdrop" onclick="closeGameResultModal()"></div>
+            <div class="simple-modal-card glass panel game-result-modal">
+                <div class="game-result-header"><div id="gameResultIcon" class="game-result-icon">🏆</div><div><h2 id="gameResultTitle">Kết quả</h2><p id="gameResultSubtitle" class="muted"></p></div></div>
+                <div id="gameResultBody" class="game-result-body"></div>
+                <div class="game-result-actions"><button class="gold" onclick="closeGameResultModal()">Xác nhận</button></div>
+            </div>
+        </div>
+
+<div id="ttSettingsModal" class="simple-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ttSettingsTitle" onclick="if(event.target===this) ttCloseSettings()">
+    <div class="simple-modal-card glass tt-settings-card">
+        <div class="section-title"><span id="ttSettingsTitle">Âm thanh &amp; chiến đấu</span><button class="ghost small popup-x" type="button" aria-label="Đóng" title="Đóng" onclick="ttCloseSettings()">✕</button></div>
+        <div class="tt-setting">
+            <label for="ttMusicVol">Nhạc nền <output id="ttMusicVolOut">35%</output></label>
+            <input id="ttMusicVol" type="range" min="0" max="100" step="5">
+        </div>
+        <div class="tt-setting">
+            <label for="ttSfxVol">Tiếng hiệu ứng chiến đấu <output id="ttSfxVolOut">100%</output></label>
+            <input id="ttSfxVol" type="range" min="0" max="100" step="5">
+        </div>
+        <div class="tt-setting tt-setting-row">
+            <div><b>Rung màn hình khi trúng đòn</b><small>Tắt nếu thấy chóng mặt.</small></div>
+            <button id="ttShakeToggle" type="button" class="tt-switch" role="switch" aria-checked="true" aria-label="Rung màn hình khi trúng đòn"><i></i></button>
+        </div>
+        <div class="tt-setting tt-setting-row">
+            <div><b>Tốc độ hoạt ảnh chiến đấu</b><small>x2 rút ngắn thời gian lao tới và va chạm.</small></div>
+            <div class="tt-seg" role="radiogroup" aria-label="Tốc độ hoạt ảnh">
+                <button type="button" role="radio" data-speed="1" aria-checked="true">x1</button>
+                <button type="button" role="radio" data-speed="2" aria-checked="false">x2</button>
+            </div>
+        </div>
+        <div class="tt-setting tt-setting-row">
+            <div><b>Popup sát thương</b><small>Thông báo sát thương mỗi đòn ở góc màn hình.</small></div>
+            <button id="ttDmgToggle" type="button" class="tt-switch" role="switch" aria-checked="true" aria-label="Popup sát thương"><i></i></button>
+        </div>
+        <div class="tt-setting tt-setting-row">
+            <div><b>Bỏ qua hoạt ảnh chiến đấu</b><small>Chỉ hiện kết quả, không lao tới và rung.</small></div>
+            <button id="ttSkipToggle" type="button" class="tt-switch" role="switch" aria-checked="false" aria-label="Bỏ qua hoạt ảnh chiến đấu"><i></i></button>
+        </div>
+        <p class="muted tt-settings-note">Cài đặt được lưu trên trình duyệt này.</p>
+    </div>
+</div>
+<div id="ttTermPop" class="tt-term-pop" role="tooltip" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<div id="ttToastStack" class="tt-toast-stack" aria-live="polite" aria-atomic="false"></div>
+<div id="ttConfirm" class="tt-confirm" hidden>
+    <div class="tt-confirm-backdrop" data-tt-cancel></div>
+    <div class="tt-confirm-card glass" role="alertdialog" aria-modal="true" aria-labelledby="ttConfirmTitle" aria-describedby="ttConfirmMsg">
+        <h3 id="ttConfirmTitle"></h3>
+        <p id="ttConfirmMsg"></p>
+        <small id="ttConfirmHint" class="tt-confirm-hint" hidden>Nhấn giữ nút 1 giây để xác nhận.</small>
+        <div class="tt-confirm-actions">
+            <button type="button" id="ttConfirmCancel" class="ghost">Hủy</button>
+            <button type="button" id="ttConfirmOk" class="gold"><span></span></button>
+        </div>
+    </div>
+</div>
+    </div>
+    <div id="linhCanDetailModal" class="simple-modal hidden" aria-modal="true" role="dialog" onclick="if(event.target===this) closeLinhCanDetail()">
+        <div class="simple-modal-card linh-can-detail-modal">
+            <button class="simple-modal-close" type="button" onclick="closeLinhCanDetail()" aria-label="Đóng" title="Đóng">×</button>
+            <h2>🌈 Chi tiết Linh Căn</h2>
+            <div id="linhCanDetailBody" class="linh-can-detail-body"></div>
+        </div>
+    </div>
+
+    <div id="theChatDetailModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+  <div class="simple-modal-backdrop" onclick="closeTheChatDetail()"></div>
+  <div class="simple-modal-card glass panel the-chat-detail-modal">
+    <div class="section-title"><span>Chi tiết Thể Chất</span><button class="ghost small popup-x" onclick="closeTheChatDetail()" aria-label="Đóng" title="Đóng">✕</button></div>
+    <div id="theChatDetailBody" class="the-chat-detail-body"></div>
+    <div class="actions"><button class="ghost" onclick="closeTheChatDetail()">Đóng</button></div>
+  </div>
+</div>
+
+    <div id="kyNgoModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+      <div class="simple-modal-backdrop" onclick="closeKyNgoCenter()"></div>
+      <div class="simple-modal-card glass panel ky-ngo-modal-card">
+        <div class="section-title"><span>Thiên Mệnh · Kỳ Ngộ</span><button class="ghost small popup-x" onclick="closeKyNgoCenter()" aria-label="Đóng" title="Đóng">✕</button></div>
+        <div id="kyNgoModalStats" class="ky-ngo-stat-row"></div>
+        <div id="kyNgoResultBox" class="ky-ngo-result-box hidden"></div>
+        <div id="kyNgoPendingBox" class="ky-ngo-pending-box"></div>
+        <div class="ky-ngo-history-head"><b>📜 Nhật Ký Kỳ Ngộ</b><span id="kyNgoDiscoverCount" class="muted"></span></div>
+        <div id="kyNgoHistory" class="ky-ngo-history"></div>
+      </div>
+    </div>
+
+    <div id="daoTamModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+      <div class="simple-modal-backdrop" onclick="closeDaoTamCenter()"></div>
+      <div class="simple-modal-card glass panel dao-tam-modal-card">
+        <div class="section-title"><span>Đạo Tâm · Tâm Ma · Thiên Kiếp</span><button class="ghost small popup-x" onclick="closeDaoTamCenter()" aria-label="Đóng" title="Đóng">✕</button></div>
+        <div id="daoTamOverview" class="dao-tam-overview"><p class="muted">Đang cảm nhận tâm cảnh...</p></div>
+        <div class="dao-tam-grid">
+          <div class="dao-tam-box">
+            <div class="section-title compact"><span>Phá Cảnh</span><i>☯</i></div>
+            <div id="daoTamBreakthroughPreview" class="dao-preview-box"></div>
+          </div>
+          <div class="dao-tam-box">
+            <div class="section-title compact"><span>Độ Kiếp</span><i>✦</i></div>
+            <div id="daoTamTribulationPreview" class="dao-preview-box"></div>
+          </div>
+        </div>
+        <div class="actions"><button id="daoMeditateBtn" class="blue" onclick="meditateDaoTam()">Tĩnh Tâm</button><button id="daoBreakthroughBtn" class="purple" onclick="doBreakthrough()">Thử Đột Phá</button><button id="daoTribulationBtn" class="gold" onclick="doTribulation()">Mở Thiên Kiếp</button></div>
+        <div id="tamMaPanel" class="dao-trial-panel hidden"></div>
+        <div id="thienKiepPanel" class="dao-trial-panel hidden"></div>
+        <div class="ky-ngo-history-head"><b>📜 Nhật Ký Đạo Tâm</b><span id="daoTamHistoryHint" class="muted"></span></div>
+        <div id="daoTamHistory" class="ky-ngo-history"></div>
+      </div>
+    </div>
+
+
+    <div id="thanHonModal" class="simple-modal hidden" aria-modal="true" role="dialog">
+      <div class="simple-modal-backdrop" onclick="closeThanHonCenter()"></div>
+      <div class="simple-modal-card glass panel than-hon-modal-card">
+        <div class="section-title"><span>Thần Hồn · Thần Thức</span><button class="ghost small popup-x" onclick="closeThanHonCenter()" aria-label="Đóng" title="Đóng">✕</button></div>
+        <div id="thanHonOverview" class="than-hon-overview"><p class="muted">Đang soi chiếu Thức Hải...</p></div>
+        <div id="thanHonLocked" class="mode-info hidden"></div>
+        <div id="thanHonMain" class="hidden">
+          <div class="than-hon-grid">
+            <div class="than-hon-box">
+              <div class="section-title compact"><span>Thức Hải</span><i>念</i></div>
+              <div id="thanHonProgress"></div>
+            </div>
+            <div class="than-hon-box">
+              <div class="section-title compact"><span>Gia trì Thần Hồn</span><i>魂</i></div>
+              <div id="thanHonBonuses"></div>
+            </div>
+          </div>
+          <div class="actions than-hon-actions">
+            <button id="thanHonLuyenBtn" class="blue" onclick="luyenThan()">Luyện Thần</button>
+            <button id="thanHonExploreBtn" class="purple" onclick="thamDoThanThuc()">Thần Thức Thăm Dò</button>
+            <button id="thanHonAdvanceBtn" class="gold" onclick="nangCapThanHon()">Ngưng Luyện Thần Hồn</button>
+          </div>
+          <div id="thanHonActionHint" class="mode-info"></div>
+          <div class="ky-ngo-history-head"><b>📜 Nhật Ký Thần Hồn</b><span id="thanHonHistoryHint" class="muted"></span></div>
+          <div id="thanHonHistory" class="ky-ngo-history"></div>
+        </div>
+      </div>
+    </div>
+
+<script src="/static/game.js?v=20261104-v124"></script>
+
+<div id="inventoryDetailModal" class="simple-modal hidden">
+  <div class="simple-modal-backdrop" onclick="closeInventoryDetail()"></div>
+  <div class="simple-modal-card glass panel">
+    <div class="section-title"><span id="inventoryDetailTitle">Vật phẩm</span><button class="ghost small popup-x" onclick="closeInventoryDetail()" aria-label="Đóng" title="Đóng">✕</button></div>
+    <div id="inventoryDetailBody" class="mode-info"></div>
+    <div class="actions"><button id="inventoryUseBtn" class="gold hidden" onclick="useSelectedInventoryItem()">Sử dụng</button><button id="inventoryEquipBtn" class="blue hidden" onclick="equipSelectedInventoryItem()">Trang bị</button><button id="discardInventoryBtn" class="red" onclick="discardSelectedInventoryItem()">Vứt bỏ</button><button class="ghost" onclick="closeInventoryDetail()">Đóng</button></div>
+  </div>
+</div>
+<div id="changePasswordModal" class="simple-modal hidden">
+  <div class="simple-modal-backdrop" onclick="closeChangePassword()"></div>
+  <div class="simple-modal-card glass panel">
+    <div class="section-title"><span>Đổi mật khẩu</span><button class="ghost small popup-x" onclick="closeChangePassword()" aria-label="Đóng" title="Đóng">✕</button></div>
+    <label>Mật khẩu hiện tại<input id="currentPasswordInput" type="password" maxlength="64" autocomplete="current-password"></label>
+    <label>Mật khẩu mới<input id="newPasswordInput" type="password" maxlength="64" autocomplete="new-password"></label>
+    <label>Nhập lại mật khẩu mới<input id="confirmPasswordInput" type="password" maxlength="64" autocomplete="new-password"></label>
+    <div class="actions"><button class="gold" onclick="submitChangePassword()">Đổi mật khẩu</button><button class="ghost" onclick="closeChangePassword()">Hủy</button></div>
+  </div>
+</div>
+
+</body>
+</html>
