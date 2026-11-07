@@ -1,0 +1,201 @@
+{
+ "monster": {
+  "w": 44,
+  "h": 34,
+  "frames": 4,
+  "species": [
+   "wolf",
+   "fox",
+   "tiger",
+   "leopard",
+   "lion",
+   "cat",
+   "bear",
+   "rhino",
+   "rabbit",
+   "beast",
+   "lizard",
+   "turtle",
+   "ape",
+   "golem",
+   "bird",
+   "snake",
+   "jiao",
+   "dragon",
+   "spider",
+   "scorpion",
+   "butterfly",
+   "bug",
+   "fish"
+  ],
+  "elements": [
+   "tu_nhien",
+   "hoa",
+   "bang",
+   "loi",
+   "huyet",
+   "ma",
+   "kim",
+   "moc",
+   "thanh",
+   "thach",
+   "phong",
+   "hu",
+   "linh"
+  ],
+  "file": "monsters.png"
+ },
+ "hero": {
+  "0": {
+   "file": "hero-0.png",
+   "w": 30,
+   "h": 44,
+   "frames": 6
+  },
+  "1": {
+   "file": "hero-1.png",
+   "w": 30,
+   "h": 44,
+   "frames": 6
+  }
+ },
+ "decor": {
+  "w": 32,
+  "h": 40,
+  "kinds": [
+   "tree",
+   "pine",
+   "deadtree",
+   "bush",
+   "rock",
+   "pebble",
+   "flowers",
+   "mushroom",
+   "tuft",
+   "stump",
+   "crystal",
+   "bones",
+   "cactus",
+   "reeds"
+  ],
+  "themes": [
+   "co",
+   "tuyet",
+   "sa",
+   "ma",
+   "hu",
+   "dam"
+  ],
+  "file": "decor.png"
+ },
+ "themes": {
+  "co": {
+   "ground": [
+    "#2f5a36",
+    "#356640",
+    "#3d7047",
+    "#2a5030"
+   ],
+   "speck": [
+    "#5d8f4f",
+    "#7aa95c",
+    "#244628"
+   ],
+   "path": [
+    "#7a6446",
+    "#8c7552"
+   ],
+   "edge": "#4a5a33"
+  },
+  "tuyet": {
+   "ground": [
+    "#cfdde6",
+    "#dbe7ee",
+    "#e6eef3",
+    "#c2d3de"
+   ],
+   "speck": [
+    "#f7fbff",
+    "#a9bfcf",
+    "#9fb7c9"
+   ],
+   "path": [
+    "#9aa9b6",
+    "#aab8c3"
+   ],
+   "edge": "#b6c6d2"
+  },
+  "sa": {
+   "ground": [
+    "#c9a564",
+    "#d3b06f",
+    "#dcbb7a",
+    "#bf9a5a"
+   ],
+   "speck": [
+    "#e9d29a",
+    "#a8844a",
+    "#b8935a"
+   ],
+   "path": [
+    "#a9864f",
+    "#b8955c"
+   ],
+   "edge": "#b08d55"
+  },
+  "ma": {
+   "ground": [
+    "#2b2233",
+    "#32283c",
+    "#3a2e45",
+    "#241c2b"
+   ],
+   "speck": [
+    "#5a3a6a",
+    "#7a2a3a",
+    "#1c1622"
+   ],
+   "path": [
+    "#4a3a3a",
+    "#563f42"
+   ],
+   "edge": "#3a2a35"
+  },
+  "hu": {
+   "ground": [
+    "#181c3a",
+    "#1d2244",
+    "#22284e",
+    "#141831"
+   ],
+   "speck": [
+    "#8fa3ff",
+    "#ffffff",
+    "#3a3f7a"
+   ],
+   "path": [
+    "#2e3466",
+    "#363d72"
+   ],
+   "edge": "#262b56"
+  },
+  "dam": {
+   "ground": [
+    "#2c4436",
+    "#314c3c",
+    "#375442",
+    "#263c30"
+   ],
+   "speck": [
+    "#4f7a5a",
+    "#6a8a4a",
+    "#1f3328"
+   ],
+   "path": [
+    "#3f4a3a",
+    "#4a5644"
+   ],
+   "edge": "#2a3a30"
+  }
+ }
+}
