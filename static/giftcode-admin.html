@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giftcode Admin</title>
+<style>
+body{font-family:Arial,sans-serif;background:#111827;color:#eee;max-width:900px;margin:30px auto;padding:20px}
+input,textarea,button{padding:10px;margin:5px 0;width:100%;box-sizing:border-box;font-size:16px}
+input,textarea{background:#0b1020;color:#eee;border:1px solid #374151;border-radius:6px}
+button{cursor:pointer;background:#7c3aed;color:#fff;border:0;border-radius:6px}
+button.alt{background:#374151}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:#1f2937;padding:16px;border-radius:12px;margin-bottom:16px}
+pre{white-space:pre-wrap;background:#0b1020;padding:12px;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #374151;padding:6px 4px;text-align:left;vertical-align:top}
+.ok{color:#34d399}.bad{color:#f87171}.muted{color:#9ca3af;font-size:13px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Giftcode Admin</h1>
+
+<div class="card">
+<h3>1. Đăng nhập Admin</h3>
+<p class="muted">Dùng tài khoản Admin của game (cùng tài khoản vào trang /admin). Nếu server có đặt biến môi trường <code>GIFTCODE_ADMIN_TOKEN</code> thì có thể nhập token ở ô cuối thay cho đăng nhập.</p>
+<div class="row"><div><label>Tài khoản Admin</label><input id="adminUser" autocomplete="username"></div><div><label>Mật khẩu</label><input id="adminPass" type="password" autocomplete="current-password"></div></div>
+<button onclick="adminLogin()">Đăng nhập</button>
+<label>Hoặc Admin Token (tuỳ chọn)</label><input id="token" type="password" placeholder="GIFTCODE_ADMIN_TOKEN">
+<div id="who" class="muted">Chưa đăng nhập.</div>
+</div>
+
+<div class="card">
+<h3>2. Tạo / cập nhật Giftcode</h3>
+<p class="muted"><b>Tên Gift / Code</b> chính là mã người chơi nhập để nhận quà (không phân biệt hoa thường). Mỗi người chỉ nhận mỗi code một lần. <b>Dùng lại ID cũ sẽ ghi đè code đó</b>, nên ID được tự gợi ý số trống kế tiếp.</p>
+<div class="row"><div><label>ID Gift</label><input id="gid" type="number" min="1" value="1"></div><div><label>Tên Gift / Code</label><input id="gname" value="WELCOME"></div></div>
+<div class="row"><div><label>isvip (0/1)</label><input id="vip" type="number" min="0" max="1" value="0"></div><div><label>Max uses (0 = vô hạn)</label><input id="max" type="number" min="0" value="0"></div></div>
+<label>Items JSON — <span class="muted">"item" là ID hoặc key vật phẩm, "sl" là số lượng. Linh Thạch = ID 900001</span></label>
+<textarea id="items" rows="6">[{"item":"hoi_mau_dan","sl":10},{"item":900001,"sl":1000}]</textarea>
+<button onclick="createGift()">Tạo / cập nhật Gift</button>
+<pre id="out">Sẵn sàng.</pre>
+</div>
+
+<div class="card">
+<h3>3. Danh sách Giftcode</h3>
+<button class="alt" onclick="listGift()">Làm mới danh sách</button>
+<div id="list" class="muted">Đăng nhập rồi bấm "Làm mới danh sách".</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let adminToken=sessionStorage.getItem('gift_admin_session')||'';
+function headers(){
+  const h={'Content-Type':'application/json'};
+  if(adminToken) h['Authorization']='Bearer '+adminToken;
+  const t=$('token').value.trim(); if(t) h['X-Admin-Gift-Token']=t;
+  return h;
+}
+async function call(path,opt={}){
+  opt.headers=headers();
+  const r=await fetch(path,opt); const j=await r.json().catch(()=>({}));
+  if(!r.ok){ if(r.status===401||r.status===403){ if(adminToken && !$('token').value.trim()){ adminToken=''; sessionStorage.removeItem('gift_admin_session'); $('who').textContent='Phiên Admin hết hạn, hãy đăng nhập lại.'; } }
+    throw new Error(typeof j.detail==='string'?j.detail:(Array.isArray(j.detail)?j.detail.map(x=>x.msg||JSON.stringify(x)).join('; '):'Lỗi '+r.status)); }
+  return j;
+}
+async function adminLogin(){
+  try{
+    const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('adminUser').value.trim(),password:$('adminPass').value})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.detail||'Đăng nhập thất bại.');
+    adminToken=j.token; sessionStorage.setItem('gift_admin_session',adminToken);
+    $('adminPass').value=''; $('who').innerHTML='<span class="ok">Đã đăng nhập: '+esc(j.username)+'</span>';
+    await listGift();
+  }catch(e){ $('who').innerHTML='<span class="bad">'+esc(e.message)+'</span>'; }
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function createGift(){try{
+  let items; try{ items=JSON.parse($('items').value||'[]'); }catch(e){ throw new Error('Items JSON sai cú pháp: '+e.message); }
+  const body={id:Number($('gid').value),ten_gift:$('gname').value.trim(),items,isvip:Number($('vip').value),max_uses:Number($('max').value),active:1};
+  $('out').textContent=JSON.stringify(await call('/api/admin/giftcode/create',{method:'POST',body:JSON.stringify(body)}),null,2);
+  await listGift();
+}catch(e){$('out').textContent='Lỗi: '+e.message}}
+async function listGift(){try{
+  const rows=(await call('/api/admin/giftcode/list')).rows||[];
+  const maxId=rows.reduce((m,r)=>Math.max(m,Number(r.id)||0),0); $('gid').value=maxId+1;
+  $('list').innerHTML=rows.length?'<table><tr><th>ID</th><th>Code</th><th>VIP</th><th>Đã dùng</th><th>Bật</th><th>Quà</th></tr>'+rows.map(r=>'<tr><td>'+esc(r.id)+'</td><td><b>'+esc(r.ten_gift)+'</b></td><td>'+(Number(r.isvip)?'có':'-')+'</td><td>'+esc(r.used_count)+'/'+(Number(r.max_uses)?esc(r.max_uses):'∞')+'</td><td>'+(Number(r.active)?'<span class="ok">bật</span>':'<span class="bad">tắt</span>')+'</td><td>'+esc((r.items||[]).map(x=>(x.ten||x.item)+' ×'+(x.sl||x.so_luong||1)).join(', '))+'</td></tr>').join('')+'</table>':'Chưa có giftcode nào.';
+}catch(e){$('list').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}}
+if(adminToken){$('who').textContent='Đang dùng phiên Admin đã đăng nhập.'; listGift();}
+</script>
+</body></html>
