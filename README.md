@@ -3,7 +3,7 @@
 FastAPI + SQLite (backend) và HTML/JS/CSS thuần (frontend).
 
 ## Chạy
-Dùng `run_web.sh` (Linux) hoặc `run_web.bat` (Windows). Cấu hình máy chủ: xem `.env.example`.
+Dùng `run_web.sh` (Linux) hoặc `run_web.bat` (Windows).
 
 ## Cấu trúc
 - `app.py` — điểm vào cho uvicorn.
@@ -31,18 +31,5 @@ Lần chạy đầu tiên, `tutien.db` cạnh code (nếu có) được tự ch�
 - Sao lưu ngay (vd trước khi cập nhật): `python -m src.core.db_backup` (đặt cùng `TU_TIEN_DATA_DIR` như khi chạy).
 - Nên đặt `TU_TIEN_BACKUP_MIRROR_DIR` tới ổ khác hoặc thư mục được đồng bộ ra ngoài máy chủ (rclone, Google Drive...).
 - Khôi phục: tắt server, chép một file trong `.backups/` thành `tsq_data/tutien.db`, xóa `tutien.db-wal`/`-shm` cũ nếu có, bật lại.
-
-## Cập nhật lên VPS (an toàn cho dữ liệu người chơi cũ)
-Cách nhanh nhất:
-1. `python tools/thu_cap_nhat.py` — chạy toàn bộ migration trên **bản sao** DB thật và báo cột dữ liệu người chơi nào bị đổi
-   (mong đợi: "không có"). Không đụng DB gốc.
-2. `python tools/dong_goi_vps.py` — build `public/` rồi nén `../tt_cap_nhat_VPS_<ngày>.zip`, chỉ gồm mã + giao diện, không có dữ liệu.
-3. Trên VPS: `python -m src.core.db_backup` (sao lưu) → tắt server → giải nén đè thư mục `tt/` → bật lại. `tsq_data/` giữ nguyên.
-
-Chi tiết từng bước:
-1. Trên máy dev: sửa `static/` thì chạy `cd build && npm run build` (lần đầu thêm `npm install`).
-2. Gửi lên VPS: `app.py`, `requirements.txt`, `run_web.*`, `src/`, `public/`. Không cần `static/`, `build/`, `tutien.db`.
-3. Trên VPS: tắt server, thay thư mục code, bật lại. Dữ liệu trong `tsq_data/` giữ nguyên.
-
 Mã nguồn đầy đủ kèm tài liệu, test, công cụ và ảnh gốc được lưu ở bản sao lưu
 `tt_sao_luu_truoc_khi_don_20261026.zip` (ngoài thư mục game).
