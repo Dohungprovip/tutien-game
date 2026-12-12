@@ -1,0 +1,18 @@
+<resources>
+    <!-- Bảng màu lấy từ static/style.css của bản web. -->
+    <color name="bg">#0D1517</color>
+    <color name="surface">#111B1D</color>
+    <color name="surface_hi">#162224</color>
+    <color name="panel">#E60D1517</color>
+    <color name="line">#38D4A64A</color>
+    <color name="hair">#1FECE4D2</color>
+    <color name="gold">#D4A64A</color>
+    <color name="gold_hi">#E8CA8E</color>
+    <color name="gold_deep">#8A6420</color>
+    <color name="text">#ECE4D2</color>
+    <color name="muted">#BDB4A2</color>
+    <color name="faint">#8F887A</color>
+    <color name="hp">#C4473A</color>
+    <color name="mp">#5FB89B</color>
+    <color name="jade">#93D6BF</color>
+</resources>

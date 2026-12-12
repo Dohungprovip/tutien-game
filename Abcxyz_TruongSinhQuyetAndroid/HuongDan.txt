@@ -1,0 +1,26 @@
+TRƯỜNG SINH QUYẾT ANDROID - NHÓM ABCXYZ
+Môn: Phát triển ứng dụng trên thiết bị di động
+
+1. YÊU CẦU
+- Android Studio Koala trở lên, Gradle JDK 17.
+- Android SDK 34. Điện thoại hoặc máy ảo Android 7.0 trở lên.
+- Python 3 (để chạy máy chủ thử).
+
+2. CHẠY MÁY CHỦ THỬ
+- Tải toàn bộ repository https://github.com/Dohungprovip/tutien-game
+- Ở thư mục gốc: cài thư viện bằng lệnh  pip install -r requirements.txt
+- Windows: chạy run_web.bat. Linux/macOS: chạy run_web.sh. Máy chủ mở ở cổng 8000.
+
+3. CHẠY ỨNG DỤNG
+- Android Studio > Open > chọn thư mục "Source code", chờ Gradle đồng bộ.
+- Chọn máy ảo rồi bấm Run (Shift+F10).
+- Mặc định ứng dụng kết nối http://10.0.2.2:8000 (máy tính đang chạy máy ảo).
+- Nếu dùng máy chủ khác: thêm dòng  tsq.server=http://dia-chi:8000  vào file
+  local.properties trong thư mục "Source code" rồi build lại.
+
+4. SỬ DỤNG
+- Tạo tài khoản mới, tạo nhân vật, sau đó dùng năm mục ở thanh dưới cùng.
+
+5. LƯU Ý
+- Mini game đột phá (Ngũ Hành) cần máy chủ có chức năng mini game. Mã máy chủ ở thư mục gốc của
+  repository hiện chưa có phần này, nên khi chạy máy chủ thử, nút Đột Phá sẽ báo lỗi.

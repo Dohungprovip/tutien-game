@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_tab_home"
+        android:title="@string/tab_home" />
+    <item
+        android:id="@+id/nav_combat"
+        android:icon="@drawable/ic_tab_combat"
+        android:title="@string/tab_combat" />
+    <item
+        android:id="@+id/nav_inventory"
+        android:icon="@drawable/ic_tab_bag"
+        android:title="@string/tab_inventory" />
+    <item
+        android:id="@+id/nav_rank"
+        android:icon="@drawable/ic_tab_rank"
+        android:title="@string/tab_rank" />
+    <item
+        android:id="@+id/nav_city"
+        android:icon="@drawable/ic_tab_city"
+        android:title="@string/tab_city" />
+</menu>
